@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulátor instalace OS – Okna 11</title>
+<style>
+:root{--side:330px;--bar:96px;--ink:#E9EDF3;--soft:#9BA6B5;--panel:#1A1F27;--panel2:#232A35;--line:#323B48;--acc:#4FA3FF;--ok:#3DDC84;--warn:#FFC23C;--err:#FF5A4E}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#11151B;color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;overflow:hidden}
+button{font:inherit;cursor:pointer}
+#app{display:grid;grid-template-columns:1fr var(--side);height:100vh}
+
+/* ---------- scéna ---------- */
+#scene{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#2a2f38,#12151a 70%)}
+#world{position:absolute;left:0;top:0;width:1400px;height:860px;transform-origin:0 0;transition:transform .7s ease}
+.desk{position:absolute;left:0;right:0;top:200px;bottom:0;background:linear-gradient(180deg,#7a5434 0%,#8d6140 40%,#6e4a2d 100%);border-radius:30px 30px 0 0;box-shadow:inset 0 3px 0 rgba(255,255,255,.12)}
+.desk::before{content:"";position:absolute;inset:0;border-radius:inherit;background:repeating-linear-gradient(90deg,rgba(0,0,0,.05) 0 3px,transparent 3px 40px),repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 1px,transparent 1px 13px)}
+.wall{position:absolute;left:0;right:0;top:0;height:220px;background:linear-gradient(#2b323d,#232a33)}
+#laptop{position:absolute;left:340px;top:20px;width:720px;height:416px;perspective:2200px;perspective-origin:50% 0%;transform-style:preserve-3d}
+.lid{position:absolute;inset:0;transform-origin:50% 100%;transform-style:preserve-3d;transition:transform 1.2s cubic-bezier(.3,.7,.3,1);transform:rotateX(-113.5deg);cursor:pointer}
+#laptop.open .lid{transform:rotateX(0deg);cursor:default}
+.lid-front,.lid-back{position:absolute;inset:0;border-radius:14px 14px 4px 4px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.lid-front{background:#1b1d22;padding:16px;box-shadow:inset 0 0 0 2px #2d3038}
+.glass{width:100%;height:100%;background:#040506;border-radius:3px}
+.lid-back{transform:rotateY(180deg);background:linear-gradient(135deg,#d6d9de,#a9aeb6 60%,#c4c8ce);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px #9aa0a8}
+.lid-back span{font-weight:800;letter-spacing:.3em;font-size:46px;color:#8a9099;transform:rotate(180deg)}
+.base{position:absolute;left:0;top:416px;width:720px;height:416px;transform-origin:50% 0;transform:rotateX(66deg);transform-style:preserve-3d;background:linear-gradient(#c6cad0,#aeb3ba);border-radius:4px 4px 18px 18px;box-shadow:inset 0 0 0 2px #9aa0a8}
+.kbd{position:absolute;left:60px;right:60px;top:34px;height:200px;border-radius:8px;background:#2a2d33;padding:8px;
+  background-image:repeating-linear-gradient(90deg,#3a3e46 0 38px,#2a2d33 38px 42px),repeating-linear-gradient(0deg,transparent 0 34px,#2a2d33 34px 38px);background-clip:content-box}
+.touchpad{position:absolute;left:230px;width:260px;top:262px;height:130px;border-radius:12px;background:#b9bdc4;box-shadow:inset 0 0 0 2px #a1a6ae}
+#powerBtn3d{position:absolute;right:18px;top:8px;width:30px;height:26px;border-radius:6px;background:#2a2d33;border:2px solid #555;color:#9aa;font-size:14px;line-height:20px;padding:0}
+#powerBtn3d.on{border-color:var(--ok);color:var(--ok);box-shadow:0 0 10px var(--ok)}
+.basefront{position:absolute;left:10px;right:10px;top:100%;height:22px;transform-origin:50% 0;transform:rotateX(-66deg);background:linear-gradient(#9da2aa,#80858d);border-radius:0 0 12px 12px;display:flex;gap:14px;padding:5px 30px}
+.port{width:34px;height:11px;background:#1b1d21;border-radius:2px}
+.port.lan{width:26px;height:14px;margin-left:auto}
+.led{width:8px;height:8px;border-radius:50%;background:#555;margin-top:3px}
+.led.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.item{position:absolute;cursor:pointer;transition:transform .15s,opacity .3s;filter:drop-shadow(0 6px 6px rgba(0,0,0,.45))}
+.item:hover{transform:translateY(-4px)}
+.item .lbl{position:absolute;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;font-size:15px;color:#fff;background:rgba(0,0,0,.55);padding:2px 8px;border-radius:6px;margin-top:6px}
+.item.gone{opacity:0;pointer-events:none}
+.flash{width:150px;height:46px}
+.postit{position:absolute;left:1140px;top:250px;width:200px;padding:16px 16px;background:#ffe86b;color:#3b3100;font:600 17px/1.35 "Comic Sans MS","Segoe Print",cursive;transform:rotate(4deg);box-shadow:0 8px 14px rgba(0,0,0,.4)}
+.inport{position:absolute;pointer-events:auto;cursor:pointer}
+#screenLayer{position:absolute;overflow:hidden;opacity:0;pointer-events:none;transition:left .7s ease,top .7s ease,width .7s ease,height .7s ease,opacity .25s}
+#scene.lidopen #screenLayer{opacity:1;pointer-events:auto}
+#screen{position:absolute;left:0;top:0;width:960px;height:540px;transform-origin:0 0;transition:transform .7s ease}
+#zoomBtn{margin-left:auto;height:58px;background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:7px 12px;font-size:14px}
+#toast{position:absolute;left:50%;top:16px;transform:translateX(-50%);z-index:6;background:rgba(15,18,24,.95);border:1px solid var(--line);border-radius:10px;padding:10px 16px;font-size:15px;max-width:70%;opacity:0;transition:opacity .25s;pointer-events:none}
+#toast.show{opacity:1}
+
+/* ---------- lišta s fyzickým ovládáním ---------- */
+#bar{position:absolute;left:0;right:0;bottom:0;height:var(--bar);background:#161a21;border-top:1px solid var(--line);display:flex;align-items:center;gap:18px;padding:0 16px;z-index:4}
+.grp{display:flex;align-items:center;gap:8px}
+.grp>small{color:var(--soft);font-size:12px;text-transform:uppercase;letter-spacing:.06em;writing-mode:vertical-rl;transform:rotate(180deg)}
+#powerBtn{width:62px;height:62px;border-radius:50%;border:3px solid #4a5260;background:#20252e;color:#c9d1dc;font-size:26px;position:relative}
+#powerBtn.on{border-color:var(--ok);color:var(--ok);box-shadow:0 0 14px rgba(61,220,132,.5)}
+#powerBtn:disabled{opacity:.4;cursor:not-allowed}
+#powerBtn svg.ring{position:absolute;inset:-6px;width:74px;height:74px;transform:rotate(-90deg);pointer-events:none}
+.slot{min-width:150px;height:58px;border:2px dashed #3d4654;border-radius:10px;display:flex;flex-direction:column;justify-content:center;padding:0 10px;font-size:13px;color:var(--soft);cursor:default}
+.slot b{color:var(--ink);font-size:14px}
+.slot.full{border-style:solid;border-color:var(--acc);cursor:pointer;background:rgba(79,163,255,.08)}
+.slot.full:hover{background:rgba(79,163,255,.18)}
+.chipbtn{height:58px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:10px;padding:0 12px;font-size:13px;display:flex;align-items:center;gap:8px;text-align:left}
+.chipbtn:hover{border-color:var(--acc)}
+.chipbtn.gone{display:none}
+.chipbtn svg{flex:none}
+
+/* ---------- boční panel ---------- */
+#side{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#side header{padding:16px 18px 10px;border-bottom:1px solid var(--line)}
+#side h1{margin:0;font-size:19px}
+#side .meta{display:flex;justify-content:space-between;color:var(--soft);font-size:13px;margin-top:6px}
+#timer{font-variant-numeric:tabular-nums;color:var(--ink)}
+#tasks{list-style:none;margin:0;padding:10px 12px;overflow:auto;flex:1}
+#tasks li{padding:9px 10px;border-radius:8px;margin-bottom:4px;font-size:14px;line-height:1.35;display:grid;grid-template-columns:24px 1fr;gap:6px}
+#tasks li .ic{width:20px;height:20px;border-radius:50%;border:2px solid #4a5260;display:flex;align-items:center;justify-content:center;font-size:12px;margin-top:1px}
+#tasks li.done .ic{background:var(--ok);border-color:var(--ok);color:#0c2414}
+#tasks li.done .tt{color:var(--soft)}
+#tasks li.cur{background:var(--panel2)}
+#tasks li.cur .ic{border-color:var(--acc)}
+#tasks li.warn .ic{background:var(--warn);border-color:var(--warn)}
+.hintbtn{background:none;border:none;color:var(--acc);padding:4px 0 0;font-size:13px;text-align:left}
+.hint{margin-top:6px;font-size:13px;color:#cfd7e2;background:rgba(79,163,255,.1);border-left:3px solid var(--acc);padding:6px 8px;border-radius:0 6px 6px 0}
+#alert{margin:0 12px 10px;padding:10px 12px;border-radius:8px;background:rgba(255,194,60,.12);border:1px solid rgba(255,194,60,.5);font-size:13.5px;display:none}
+#alert.show{display:block}
+#side footer{padding:10px 14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--soft)}
+.linkbtn{background:none;border:none;color:var(--soft);text-decoration:underline;padding:0}
+
+/* ---------- modální okna aplikace ---------- */
+.dlg{position:fixed;inset:0;background:rgba(5,8,12,.72);display:flex;align-items:center;justify-content:center;z-index:50}
+.dlg[hidden]{display:none}
+.dlg .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 26px;max-width:560px;width:92%;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.dlg h2{margin:0 0 6px;font-size:24px}
+.dlg p{color:#c7d0dc;line-height:1.5;margin:8px 0}
+.opt{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;cursor:pointer}
+.opt:has(input:checked){border-color:var(--acc);background:rgba(79,163,255,.08)}
+.opt span{font-size:14px;color:var(--soft)} .opt b{display:block;color:var(--ink);font-size:15px}
+.bigbtn{background:var(--acc);color:#061a33;border:none;border-radius:10px;padding:11px 22px;font-weight:700;font-size:16px;margin-top:10px}
+.sumlist{margin:8px 0;padding-left:18px;color:#c7d0dc;font-size:14px;line-height:1.55}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.stats div{background:var(--panel2);border-radius:10px;padding:10px;text-align:center}
+.stats b{display:block;font-size:22px} .stats span{font-size:12px;color:var(--soft)}
+
+/* ================= OBRAZOVKA NOTEBOOKU (960×540) ================= */
+.scr{background:#000;color:#ddd;font-family:"Segoe UI",system-ui,Arial,sans-serif;font-size:14px;user-select:none}
+.scr *{box-sizing:border-box}
+.mono{font-family:Consolas,"Courier New",monospace}
+/* POST */
+.post{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%}
+.post .logo{font-size:64px;font-weight:800;letter-spacing:.35em;color:#fff;margin-left:.35em}
+.post .sub{color:#888;margin-top:6px;letter-spacing:.2em;font-size:13px}
+.post .press{position:absolute;left:24px;bottom:22px;color:#bbb;font-size:15px}
+.post .press b{color:#fff}
+.post .bar{position:absolute;left:50%;bottom:70px;width:200px;height:4px;background:#222;transform:translateX(-50%);border-radius:2px;overflow:hidden}
+.post .bar i{display:block;height:100%;width:0;background:#4FA3FF;animation:postbar 3.4s linear forwards}
+@keyframes postbar{to{width:100%}}
+.console{padding:18px 22px;font-size:15px;line-height:1.5;color:#c8c8c8;white-space:pre-wrap}
+.console .w{color:#fff} .console .e{color:#ff6b6b} .console .y{color:#ffd24d}
+.blink{animation:blink 1s steps(2) infinite}@keyframes blink{50%{opacity:0}}
+/* BIOS */
+.bios{background:#bfbfbf;color:#1a2a8a;height:100%;display:flex;flex-direction:column;font-family:Consolas,"Courier New",monospace;font-size:14px}
+.bios .top{background:#1f3c96;color:#fff;text-align:center;padding:6px 0 0}
+.bios .top .ttl{font-size:14px;letter-spacing:.05em}
+.bios .tabs{display:flex;justify-content:center;gap:0;margin-top:6px}
+.bios .tab{padding:4px 18px;color:#cfe0ff;cursor:pointer}
+.bios .tab.on{background:#bfbfbf;color:#1a2a8a;font-weight:700}
+.bios .body{flex:1;display:grid;grid-template-columns:1fr 290px;min-height:0}
+.bios .main{padding:10px 14px;border-right:2px solid #1f3c96;overflow:hidden}
+.bios .row{display:grid;grid-template-columns:260px 1fr;padding:1px 6px;cursor:default;white-space:nowrap}
+.bios .row.sel{cursor:pointer}
+.bios .row .v{color:#000}
+.bios .row.sel .v{color:#1a2a8a}
+.bios .row.cur{background:#1f3c96;color:#fff}
+.bios .row.cur .v{color:#fff}
+.bios .row.head{color:#000;font-weight:700;margin-top:8px}
+.bios .row.gap{height:10px}
+.bios .help{padding:10px 12px;display:flex;flex-direction:column;gap:10px;color:#1a2a8a}
+.bios .help .h{min-height:150px;line-height:1.35;white-space:normal}
+.bios .help .keys{border-top:2px solid #1f3c96;padding-top:8px;line-height:1.5;color:#000}
+.bios .foot{background:#1f3c96;color:#cfe0ff;text-align:center;padding:4px;font-size:12px}
+.bios .pop{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#1f3c96;color:#fff;border:2px solid #fff;min-width:300px;padding:6px 0;box-shadow:6px 6px 0 rgba(0,0,0,.35)}
+.bios .pop .pt{text-align:center;padding:2px 10px 6px;border-bottom:1px solid #7f9ae0;margin-bottom:4px}
+.bios .pop .po{padding:2px 16px;cursor:pointer}
+.bios .pop .po.cur{background:#fff;color:#1f3c96}
+.bios .pop .yn{display:flex;justify-content:center;gap:24px;padding:10px}
+.bios .pop .yn span{padding:2px 14px;cursor:pointer}
+.bios .pop .yn span.cur{background:#fff;color:#1f3c96}
+/* instalátor */
+.setup{height:100%;background:linear-gradient(135deg,#2b1d63 0%,#1d3f8f 55%,#1569a8 100%);display:flex;align-items:center;justify-content:center;color:#1f2430}
+.win{width:660px;min-height:420px;background:#fff;border-radius:8px;box-shadow:0 18px 50px rgba(0,0,0,.45);display:flex;flex-direction:column;overflow:hidden;position:relative}
+.win .tb{height:32px;display:flex;align-items:center;gap:8px;padding:0 8px 0 12px;font-size:13px;color:#333;border-bottom:1px solid #e6e6e6}
+.win .tb .x{margin-left:auto;border:none;background:none;width:34px;height:28px;font-size:16px;color:#333}
+.win .tb .x:hover{background:#e81123;color:#fff}
+.win .wc{flex:1;padding:22px 30px;display:flex;flex-direction:column;font-size:14px}
+.win h2{font-size:21px;font-weight:600;margin:0 0 12px;color:#1f2430}
+.win .ft{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid #eee;background:#fafafa}
+.btn{border:1px solid #b9c2cf;background:#fff;color:#1f2430;border-radius:4px;padding:6px 18px;font-size:14px;min-width:90px}
+.btn:hover:not(:disabled){background:#eef3fa}
+.btn.pri{background:#0f62c9;border-color:#0f62c9;color:#fff}
+.btn.pri:hover:not(:disabled){background:#0b52aa}
+.btn:disabled{opacity:.45;cursor:default}
+.lnk{color:#0f62c9;cursor:pointer;background:none;border:none;padding:0;font-size:14px;text-decoration:underline}
+.frm{display:grid;grid-template-columns:230px 1fr;gap:12px 14px;align-items:center;margin-top:8px}
+.frm select,.frm input,.inp{font:inherit;font-size:14px;padding:5px 8px;border:1px solid #b9c2cf;border-radius:4px;background:#fff;color:#1f2430}
+.lic{border:1px solid #ccd3dd;height:190px;overflow:auto;padding:10px 12px;font-size:12.5px;line-height:1.5;color:#333;background:#fbfcfd}
+.choice{border:1px solid #d5dbe4;border-radius:6px;padding:10px 14px;margin:6px 0;cursor:pointer}
+.choice:hover{border-color:#0f62c9;background:#f3f8ff}
+.choice b{display:block;font-size:15px;color:#0f62c9;font-weight:600}
+.choice span{font-size:13px;color:#555}
+.ed{border:1px solid #ccd3dd;border-radius:4px}
+.ed div{padding:6px 10px;cursor:pointer;display:flex;justify-content:space-between}
+.ed div.sel{background:#cfe3fb}
+.dtab{width:100%;border-collapse:collapse;font-size:13px}
+.dtab th{text-align:left;font-weight:600;color:#555;border-bottom:1px solid #ddd;padding:4px 6px}
+.dtab td{padding:5px 6px;cursor:pointer}
+.dtab tr.sel td{background:#cfe3fb}
+.dlist{border:1px solid #ccd3dd;height:150px;overflow:auto}
+.dtools{display:flex;gap:14px;margin-top:8px;flex-wrap:wrap}
+.dtools button{background:none;border:none;color:#0f62c9;padding:0;font-size:13px}
+.dtools button:disabled{color:#aaa}
+.note{margin-top:8px;font-size:13px;min-height:36px}
+.note.bad{color:#b3261e}
+.note.warnbox{background:#fff7d6;border:1px solid #f0d77a;padding:6px 8px;border-radius:4px;color:#5a4800}
+.steps{list-style:none;padding:0;margin:6px 0 0;line-height:2}
+.steps li{color:#999} .steps li.doing{color:#1f2430;font-weight:600} .steps li.ok{color:#1f2430}
+.steps li.ok::before{content:"✓ ";color:#2a8a3e}
+.pbar{height:6px;background:#e5e9ef;border-radius:3px;overflow:hidden;margin-top:14px}
+.pbar i{display:block;height:100%;background:#0f62c9;width:0}
+.logoBig{display:flex;align-items:center;gap:16px;margin:30px auto 10px}
+.logoBig b{font-size:40px;font-weight:300;color:#fff;letter-spacing:.02em}
+.mdl{position:absolute;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:40}
+.mdl .box{background:#fff;color:#1f2430;width:480px;border-radius:8px;box-shadow:0 12px 40px rgba(0,0,0,.4);overflow:hidden}
+.mdl .box .bh{padding:10px 14px;font-weight:600;border-bottom:1px solid #eee;font-size:14px}
+.mdl .box .bb{padding:14px;font-size:13.5px;line-height:1.5}
+.mdl .box .bf{display:flex;justify-content:flex-end;gap:8px;padding:10px 14px;background:#fafafa;border-top:1px solid #eee}
+.tree{border:1px solid #ccd3dd;height:200px;overflow:auto;padding:4px;font-size:13px}
+.tree .n{padding:2px 4px;cursor:pointer;white-space:nowrap;border-radius:3px}
+.tree .n:hover{background:#eef3fa}
+.tree .n.sel{background:#cfe3fb}
+.errico{display:inline-flex;width:22px;height:22px;border-radius:50%;background:#c42b1c;color:#fff;align-items:center;justify-content:center;font-weight:700;margin-right:8px;flex:none}
+/* černá obrazovka s logem */
+.splash{height:100%;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;color:#fff}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid rgba(255,255,255,.15);border-top-color:#fff;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.splash .msg{font-size:16px;color:#eee;min-height:22px}
+/* první spuštění */
+.oobe{height:100%;background:linear-gradient(135deg,#0d1b3d,#163a73);display:flex;align-items:center;justify-content:center}
+.ocard{width:820px;height:450px;background:#fff;border-radius:10px;display:grid;grid-template-columns:300px 1fr;overflow:hidden;color:#1f2430;box-shadow:0 18px 50px rgba(0,0,0,.4)}
+.ocard .il{background:linear-gradient(160deg,#e8f1ff,#cfe0fb);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;padding:20px;text-align:center;color:#2b4a80}
+.ocard .il .big{font-size:60px}
+.ocard .oc{padding:28px 32px;display:flex;flex-direction:column;min-height:0}
+.ocard h2{font-size:23px;font-weight:600;margin:0 0 6px}
+.ocard p{font-size:13.5px;color:#555;margin:4px 0 10px;line-height:1.45}
+.ocard .lst{border:1px solid #d5dbe4;border-radius:6px;overflow:auto;flex:0 1 auto;max-height:190px}
+.ocard .lst div{padding:7px 12px;cursor:pointer;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+.ocard .lst div.sel{background:#cfe3fb}
+.ocard .ofoot{margin-top:auto;display:flex;justify-content:flex-end;gap:10px;align-items:center;padding-top:12px}
+.ocard .ofoot .lnk{margin-right:auto}
+.tog{display:flex;justify-content:space-between;align-items:center;padding:6px 2px;border-bottom:1px solid #eef0f3;font-size:13.5px}
+.sw{width:40px;height:20px;border-radius:10px;background:#bbb;position:relative;cursor:pointer;flex:none}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}
+.sw.on{background:#0f62c9}.sw.on::after{left:23px}
+.err{color:#b3261e;font-size:13px;min-height:18px;margin-top:4px}
+/* plocha */
+#os{position:absolute;left:0;top:0;width:960px;height:540px;transform-origin:0 0;background:linear-gradient(140deg,#0b4f7a 0%,#1a7a9c 45%,#2f9d8f 100%);overflow:hidden;font-size:13px;color:#1f2430}
+#os.low{width:640px;height:360px;transform:scale(1.5);filter:blur(.45px)}
+#os .wall-logo{position:absolute;right:40px;bottom:70px;opacity:.18}
+.dicons{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;gap:12px}
+.dicon{width:84px;text-align:center;color:#fff;font-size:12px;cursor:pointer;padding:4px;border-radius:4px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.dicon:hover{background:rgba(255,255,255,.15)}
+.dicon svg{display:block;margin:0 auto 3px}
+.taskbar{position:absolute;left:0;right:0;bottom:0;height:40px;background:rgba(22,28,38,.92);display:flex;align-items:center;padding:0 6px;gap:4px;color:#fff;z-index:30}
+.tbtn{height:34px;min-width:36px;border-radius:5px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0 6px;border:none;background:none;color:#fff}
+.tbtn:hover{background:rgba(255,255,255,.12)}
+.tray{margin-left:auto;display:flex;align-items:center;gap:2px;font-size:12px}
+.clock{text-align:right;line-height:1.2;padding:0 8px;font-size:11.5px}
+.startm{position:absolute;left:6px;bottom:46px;width:440px;background:rgba(245,247,250,.98);border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.4);padding:14px;z-index:35}
+.startm .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.startm .app{padding:8px 4px;text-align:center;border-radius:6px;cursor:pointer;font-size:11.5px}
+.startm .app:hover{background:#e3ebf6}
+.startm .app svg{display:block;margin:0 auto 4px}
+.startm .sf{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #e2e6ec;margin-top:10px;padding-top:10px}
+.pmenu{position:absolute;right:14px;bottom:50px;background:#fff;border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.25);padding:4px 0}
+.pmenu div{padding:6px 16px;cursor:pointer}.pmenu div:hover{background:#e3ebf6}
+.wnd{position:absolute;background:#fff;border-radius:7px;box-shadow:0 10px 36px rgba(0,0,0,.4);display:flex;flex-direction:column;overflow:hidden;min-width:280px}
+.wnd .wt{height:30px;background:#eef1f5;display:flex;align-items:center;gap:6px;padding-left:10px;font-size:12.5px;cursor:move;flex:none}
+.wnd .wt .x{margin-left:auto;border:none;background:none;width:38px;height:30px;font-size:14px}
+.wnd .wt .x:hover{background:#e81123;color:#fff}
+.wnd .wb{flex:1;overflow:auto;padding:10px 12px;font-size:12.5px;position:relative}
+.dev .cat{padding:2px 0;font-weight:600;cursor:default;display:flex;gap:6px;align-items:center}
+.dev .d{padding:2px 6px 2px 26px;cursor:pointer;display:flex;gap:6px;align-items:center;border-radius:3px}
+.dev .d.sel{background:#cfe3fb}
+.wico{display:inline-flex;width:15px;height:15px;border-radius:3px;background:#f2c200;color:#3b2f00;font-weight:800;font-size:11px;align-items:center;justify-content:center;flex:none}
+.tool{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.tool .btn{padding:4px 10px;min-width:0;font-size:12.5px}
+.card2{border:1px solid #e1e5eb;border-radius:6px;padding:8px 10px;margin-bottom:6px;display:flex;align-items:center;gap:10px}
+.card2 .nm{flex:1} .card2 .nm b{display:block;font-size:13px} .card2 .nm span{color:#666;font-size:11.5px}
+.mini{height:4px;background:#e5e9ef;border-radius:2px;overflow:hidden;margin-top:4px;width:120px}
+.mini i{display:block;height:100%;background:#0f62c9;width:0}
+.panelpop{position:absolute;right:6px;bottom:46px;width:300px;background:#fff;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:12px;z-index:36;font-size:12.5px}
+.net{padding:7px 8px;border-radius:5px;cursor:pointer;display:flex;justify-content:space-between}
+.net:hover{background:#eef3fa}
+.otoast{position:absolute;right:10px;bottom:48px;width:290px;background:rgba(30,36,46,.96);color:#fff;border-radius:8px;padding:10px 12px;font-size:12.5px;z-index:38;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.otoast b{display:block;margin-bottom:2px}
+.navl{display:flex;flex-direction:column;gap:2px;width:120px;flex:none}
+.navl div{padding:5px 8px;border-radius:4px;cursor:pointer}
+.navl div.sel{background:#dfe9f7;font-weight:600}
+.lock{height:100%;background:linear-gradient(140deg,#0b4f7a,#2f9d8f);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;gap:12px}
+.lock .av{width:90px;height:90px;border-radius:50%;background:rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:40px}
+</style>
+</head>
+<body>
+<div id="app">
+  <main id="scene">
+    <div id="world">
+      <div class="wall"></div>
+      <div class="desk"></div>
+      <div class="postit">Wi‑Fi: SKOLA-ZACI<br>heslo: Sporilov2026</div>
+      <div id="laptop">
+        <div class="lid" id="lid">
+          <div class="lid-front"><div class="glass"></div></div>
+          <div class="lid-back"><span>LAPTEX</span></div>
+        </div>
+        <div class="base">
+          <div class="kbd"></div>
+          <button id="powerBtn3d" title="Napájení">⏻</button>
+          <div class="touchpad"></div>
+          <div class="basefront"><div class="port" title="USB"></div><div class="led" id="led3d"></div><div class="port lan" title="LAN"></div></div>
+        </div>
+      </div>
+      <div class="item flash" id="flashA" style="left:60px;top:640px" title="Vložit do USB"></div>
+      <div class="item flash" id="flashB" style="left:60px;top:740px" title="Vložit do USB"></div>
+      <div class="item" id="cable" style="left:1170px;top:640px;width:190px;height:120px" title="Zapojit do síťového portu"></div>
+      <div class="inport" id="usbIn" style="left:300px;top:742px;display:none" title="Vytáhnout flashku"></div>
+      <div class="inport" id="lanIn" style="left:960px;top:744px;display:none" title="Odpojit kabel"></div>
+    </div>
+    <div id="screenLayer"><div id="screen" class="scr"></div></div>
+    <div id="toast"></div>
+    <div id="bar">
+      <div class="grp"><small>Napájení</small>
+        <button id="powerBtn" title="Klik = zapnout · podržet 3 s = vynucené vypnutí" disabled>⏻
+          <svg class="ring" viewBox="0 0 74 74"><circle id="ringC" cx="37" cy="37" r="34" fill="none" stroke="#FFC23C" stroke-width="4" stroke-dasharray="214" stroke-dashoffset="214"/></svg>
+        </button>
+      </div>
+      <div class="grp"><small>Porty</small>
+        <div class="slot" id="slotUsb"><span>USB port</span><b>prázdný</b></div>
+        <div class="slot" id="slotLan"><span>Síťový port (LAN)</span><b>prázdný</b></div>
+      </div>
+      <div class="grp"><small>Na stole</small>
+        <button class="chipbtn" id="chipA"></button>
+        <button class="chipbtn" id="chipB"></button>
+        <button class="chipbtn" id="chipC"></button>
+      </div>
+      <button id="zoomBtn" hidden>🔍 Pohled na stůl</button>
+    </div>
+  </main>
+  <aside id="side">
+    <header>
+      <h1>Instalace OS – simulátor</h1>
+      <div class="meta"><span id="modeLbl"></span><span>⏱ <span id="timer">0:00</span></span></div>
+    </header>
+    <div id="alert"></div>
+    <ul id="tasks"></ul>
+    <footer><span>Nápovědy: <b id="hintCnt">0</b></span><button class="linkbtn" id="restartSim">začít znovu</button></footer>
+  </aside>
+</div>
+
+<div class="dlg" id="startDlg">
+  <div class="card">
+    <h2>Simulátor instalace OS</h2>
+    <p>Na stole leží školní notebook, na kterém nejde spustit systém. Tvým úkolem je nainstalovat na něj systém <b>Okna 11</b>, ovladače a programy, aby byl připravený pro žáky. Úkoly a nápovědy najdeš vpravo.</p>
+    <label class="opt"><input type="radio" name="mode" value="normal" checked><div><b>Bez poruch</b><span>Doporučeno na první průchod.</span></div></label>
+    <label class="opt"><input type="radio" name="mode" value="fault"><div><b>S náhodnou poruchou</b><span>Během instalace se něco pokazí. Zjisti co a vyřeš to.</span></div></label>
+    <label class="opt"><input type="checkbox" id="fastChk"><div><b>Rychlá instalace</b><span>Kopírování souborů trvá jen pár sekund (pro předvádění).</span></div></label>
+    <button class="bigbtn" id="startBtn">Začít</button>
+  </div>
+</div>
+<div class="dlg" id="endDlg" hidden><div class="card" id="endCard"></div></div>
+
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const Q=new URLSearchParams(location.search);
+const URL_SPEED=+Q.get('speed')||0;
+let S=null;
+
+/* ---------- časovače (při vypnutí PC se všechny zruší) ---------- */
+const T={ids:new Set(),
+  set(fn,ms,scaled){const id=setTimeout(()=>{T.ids.delete(id);fn();},scaled?ms/S.sp:ms);T.ids.add(id);return id;},
+  every(fn,ms){const id=setInterval(fn,ms);T.ids.add(id);return id;},
+  clear(){for(const id of T.ids){clearTimeout(id);clearInterval(id);}T.ids.clear();}};
+const wait=ms=>new Promise(r=>T.set(r,ms,false));
+const waitS=ms=>new Promise(r=>T.set(r,ms,true));
+const alive=g=>S&&g===S.gen;
+
+/* ---------- zvuk ---------- */
+let AC=null;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(_){}}return AC;}
+function tone(f,d,when,type,vol){const a=ac();if(!a)return;try{const o=a.createOscillator(),g=a.createGain();o.type=type||'square';o.frequency.value=f;const v=vol||.05;o.connect(g);g.connect(a.destination);const t=a.currentTime+(when||0);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.05);}catch(_){}}
+const beep=()=>tone(1000,.16);
+const chime=()=>[523,659,784,1046].forEach((f,i)=>tone(f,.6,i*.12,'sine',.07));
+
+/* ---------- ikonky ---------- */
+const LOGO=(sz)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 64 64"><path d="M4 12 L16 8 L16 56 L4 52Z" fill="#3fb37f"/><path d="M60 12 L48 8 L48 56 L60 52Z" fill="#3fb37f"/><rect x="17" y="8" width="30" height="48" rx="2" fill="#bfe3ff" stroke="#fff" stroke-width="3"/><path d="M32 8V56M17 30H47" stroke="#fff" stroke-width="3"/></svg>`;
+const IC={
+ pc:`<svg width="32" height="28" viewBox="0 0 32 28"><rect x="2" y="2" width="28" height="18" rx="2" fill="#5aa9ff" stroke="#fff" stroke-width="1.5"/><rect x="11" y="21" width="10" height="3" fill="#ddd"/><rect x="7" y="24" width="18" height="2" rx="1" fill="#ddd"/></svg>`,
+ bin:`<svg width="28" height="30" viewBox="0 0 28 30"><path d="M5 8h18l-2 20H7z" fill="#dfe6ee" stroke="#fff"/><rect x="3" y="4" width="22" height="4" rx="1" fill="#c3ccd8"/></svg>`,
+ folder:`<svg width="30" height="24" viewBox="0 0 30 24"><path d="M1 4h10l3 3h15v16H1z" fill="#f6c343"/><path d="M1 9h28v14H1z" fill="#ffd866"/></svg>`,
+ gear:`<svg width="28" height="28" viewBox="0 0 28 28"><circle cx="14" cy="14" r="9" fill="none" stroke="#4a6fa5" stroke-width="5" stroke-dasharray="4 3"/><circle cx="14" cy="14" r="4" fill="#4a6fa5"/></svg>`,
+ dev:`<svg width="28" height="28" viewBox="0 0 28 28"><rect x="6" y="6" width="16" height="16" rx="2" fill="#5b6b82"/><path d="M10 2v4M14 2v4M18 2v4M10 22v4M14 22v4M18 22v4M2 10h4M2 14h4M2 18h4M22 10h4M22 14h4M22 18h4" stroke="#5b6b82" stroke-width="2"/></svg>`,
+ upd:`<svg width="28" height="28" viewBox="0 0 28 28"><path d="M22 9a9 9 0 1 0 1 9" fill="none" stroke="#1d7bd8" stroke-width="3"/><path d="M23 3v7h-7" fill="none" stroke="#1d7bd8" stroke-width="3"/></svg>`,
+ store:`<svg width="28" height="28" viewBox="0 0 28 28"><path d="M4 9h20l-2 16H6z" fill="#2b8ce0"/><path d="M9 9V7a5 5 0 0 1 10 0v2" fill="none" stroke="#2b8ce0" stroke-width="2.5"/></svg>`,
+ web:`<svg width="28" height="28" viewBox="0 0 28 28"><circle cx="14" cy="14" r="11" fill="#2fa36b"/><path d="M3 14h22M14 3c-5 6-5 16 0 22M14 3c5 6 5 16 0 22" fill="none" stroke="#fff" stroke-width="1.5"/></svg>`,
+ app:(c)=>`<svg width="28" height="28" viewBox="0 0 28 28"><rect x="3" y="3" width="22" height="22" rx="5" fill="${c}"/></svg>`,
+ usb:`<svg width="40" height="22" viewBox="0 0 40 22"><rect x="0" y="3" width="28" height="16" rx="3" fill="#2f6fd6"/><rect x="28" y="6" width="11" height="10" fill="#c9ced6"/><rect x="31" y="8" width="2" height="2" fill="#555"/><rect x="35" y="8" width="2" height="2" fill="#555"/></svg>`,
+ usbR:`<svg width="40" height="22" viewBox="0 0 40 22"><rect x="0" y="3" width="28" height="16" rx="3" fill="#d6482f"/><rect x="28" y="6" width="11" height="10" fill="#c9ced6"/></svg>`,
+ lan:`<svg width="40" height="22" viewBox="0 0 40 22"><path d="M2 11c10-12 18 12 26 0" fill="none" stroke="#f0b400" stroke-width="4"/><rect x="28" y="4" width="11" height="14" rx="2" fill="#dfe4ea"/></svg>`
+};
+function flashSVG(color,label){return `<svg viewBox="0 0 150 46" width="150" height="46"><rect x="0" y="4" width="112" height="38" rx="8" fill="${color}"/><rect x="112" y="11" width="36" height="24" rx="2" fill="#c9ced6"/><rect x="122" y="16" width="6" height="5" fill="#555"/><rect x="134" y="16" width="6" height="5" fill="#555"/><text x="56" y="29" font-size="14" font-weight="700" text-anchor="middle" fill="#fff" font-family="Segoe UI,Arial">${label}</text></svg>`;}
+$('#flashA').innerHTML=flashSVG('#2f6fd6','OKNA 11')+'<span class="lbl">Instalační flashka</span>';
+$('#flashB').innerHTML=flashSVG('#d6482f','ZÁLOHA')+'<span class="lbl">Záložní flashka</span>';
+$('#cable').innerHTML=`<svg viewBox="0 0 190 120" width="190" height="120"><path d="M20 100 C 60 20, 120 140, 150 50 S 120 10, 90 40" fill="none" stroke="#f0b400" stroke-width="7"/><rect x="10" y="88" width="24" height="26" rx="3" fill="#e4e8ee"/></svg><span class="lbl">Síťový kabel</span>`;
+$('#usbIn').innerHTML='';$('#lanIn').innerHTML=`<svg width="140" height="70" viewBox="0 0 140 70"><rect x="0" y="0" width="22" height="18" rx="3" fill="#e4e8ee"/><path d="M11 18 C 20 60, 90 30, 140 60" fill="none" stroke="#f0b400" stroke-width="6"/></svg>`;
+
+/* ---------- disky a média ---------- */
+const DEV_NAME={ssd:'NVMe SSD 256 GB (LPX-256)',pxe:'Network: PXE IPv4 LAN',usbA:'USB: OKNA11_CZ (16 GB)',usbB:'USB: ZALOHA_OKNA (16 GB)'};
+const FLASH={A:{label:'OKNA11_CZ',name:'Instalační flashka'},B:{label:'ZALOHA_OKNA',name:'Záložní flashka'}};
+const PART_NAME={efi:'Systémový',msr:'MSR (vyhrazený)',pri:'Primární',rec:'Obnovení',free:'Nepřidělené místo'};
+const DRV={gpu:{folder:'Grafika',ok:'Grafika LPX Iris',cat:'Grafické adaptéry',basic:'Základní zobrazovací adaptér'},
+  wifi:{folder:'WiFi',ok:'Wi‑Fi 6 AX201 160MHz',cat:'Síťové adaptéry',unk:'Síťový řadič'},
+  audio:{folder:'Zvuk',ok:'Zvuk LPX High Definition Audio',cat:'Zvuk, video a herní zařízení',unk:'Multimediální řadič zvuku'},
+  chip:{folder:'Cipova_sada',ok:'Řadič SM Bus LPX',cat:'Systémová zařízení',unk:'Řadič SM Bus'}};
+const APPS={
+  libre:{n:'LibreOffice',d:'Kancelářský balík – texty, tabulky, prezentace',c:'#18a303',req:true,size:'340 MB'},
+  vlc:{n:'VLC media player',d:'Přehrávač videa a hudby',c:'#ff8800',req:true,size:'42 MB'},
+  zip:{n:'7-Zip',d:'Archivátor (ZIP, 7z, RAR)',c:'#3b3b3b',req:true,size:'2 MB'},
+  pdf:{n:'PDF Čtečka Plus',d:'Prohlížení a tisk PDF dokumentů',c:'#d6282f',req:true,size:'95 MB',wizard:true},
+  gimp:{n:'GIMP',d:'Grafický editor (úprava fotek)',c:'#6d5d4b',size:'310 MB'},
+  boost:{n:'PC Turbo Booster 2026',d:'Zrychlí váš počítač o 300 %!!! Vyčistí registry!!!',c:'#ff00aa',junk:true,size:'18 MB'}};
+
+const TASKS=[
+ {id:'t1',t:'Otevři notebook a zapni ho',h:'Klikni na zavřený notebook – otevře se. Pak stiskni tlačítko napájení ⏻ (na notebooku vpravo nad klávesnicí, nebo velké tlačítko v liště dole).'},
+ {id:'t2',t:'Zjisti, proč se systém nespustí',h:'Přečti si, co počítač vypíše. „No bootable device“ znamená, že počítač nenašel žádné zařízení, ze kterého by šel spustit operační systém – disk je prázdný.'},
+ {id:'t3',t:'Dostaň se do BIOSu',h:'Restartuj počítač (na chybové obrazovce stiskni libovolnou klávesu, nebo podrž ⏻ 3 s a zapni znovu). Hned po zapnutí opakovaně mačkej klávesu Delete (DEL), dokud se neobjeví modrá obrazovka BIOSu.'},
+ {id:'t4',t:'Nastartuj z instalační flashky',h:'Instalační flashka leží na stole – klikni na ni a zasune se do USB. BIOS ji ale uvidí až po restartu! Pak v BIOSu na kartě Boot nastav „Boot Option #1“ na USB flashku a ulož změny (F10, nebo karta Save & Exit → Save Changes and Exit).'},
+ {id:'t5',t:'Nainstaluj systém Okna 11',h:'Projdi průvodce: jazyk → Nainstalovat nyní → Nemám kód Product Key → edice → souhlas s licencí → Vlastní instalace → vyber disk (ne flashku!) → Další. Kopírování souborů chvíli trvá.'},
+ {id:'t6',t:'Dokonči první spuštění systému',h:'Po restartu se nesmí znovu spustit instalace z flashky! Buď flashku vytáhni, nebo v BIOSu vrať na první místo disk SSD. Pak nastav oblast, klávesnici, název počítače, uživatele a ochranu soukromí.'},
+ {id:'t7',t:'Nainstaluj všechny ovladače',h:'Start → Správce zařízení. Zařízení s ⚠ nemají ovladač. Pozor: „Základní zobrazovací adaptér“ vykřičník nemá, ale je to jen nouzový ovladač – proto je obraz hrubý a rozmazaný. Ovladače jsou na flashce ve složce Ovladace (Aktualizovat ovladač → Procházet), nebo je stáhne Aktualizace systému, když jsi na internetu.'},
+ {id:'t8',t:'Připoj počítač k internetu',h:'Wi‑Fi bez ovladače nefunguje. Zapoj síťový kabel (leží na stole), nebo nejdřív nainstaluj ovladač Wi‑Fi a pak se připoj k síti SKOLA-ZACI – heslo je na papírku na stole. Síť najdeš vpravo dole na hlavním panelu.'},
+ {id:'t9',t:'Nainstaluj aktualizace systému',h:'Start → Aktualizace → Vyhledat aktualizace → Stáhnout a nainstalovat. Pak je potřeba restart – a zase pozor, jestli ještě nemáš flashku v USB a na prvním místě v BIOSu.'},
+ {id:'t10',t:'Nainstaluj LibreOffice, VLC, 7-Zip a čtečku PDF – a nic navíc',h:'Start → Centrum softwaru (potřebuje internet). U instalátorů čti, co odklikáváš – některé ti zkusí přibalit něco navíc. Zbytečné programy odinstaluješ v Nastavení → Aplikace.'},
+ {id:'t11',t:'Bezpečně vysuň a vytáhni flashku',h:'Otevři Tento počítač (Průzkumník), u flashky klikni na Vysunout. Teprve potom ji vytáhni z USB portu.'}];
+
+/* ================= STAV ================= */
+function newState(mode,fast){
+  return {mode,fault:mode==='fault'?(Math.random()<.5?'disk':'flash'):'none',sp:URL_SPEED||(fast?8:1),
+    gen:0,lid:false,on:false,screen:'off',usb:null,usbAtPost:null,lan:false,ejected:false,
+    bios:defaultsBios(),storDrv:false,
+    disk:[{t:'free',s:238.5}],osStage:0,
+    drv:{gpu:false,wifi:false,audio:false,chip:false},
+    updates:false,updPending:false,wifi:null,apps:{},bloat:false,junk:false,activated:false,
+    user:'',pc:'',pass:'',privacyOn:0,
+    done:{},hintOpen:{},hints:0,notes:{},loops:0,t0:Date.now(),tEnd:0,setup:null,wins:[],zSeq:10,
+    faultSeen:false,faultFixed:false,finished:false};
+}
+function defaultsBios(){return {order:['ssd','pxe',null],storage:'vmd',wlan:true,virt:true,fast:false,secure:true};}
+function note(k,txt){S.notes[k]=S.notes[k]||{n:0,txt};S.notes[k].n++;S.notes[k].txt=txt;}
+
+/* ================= SCÉNA, ROZLOŽENÍ ================= */
+const WORLD={w:1400,h:860}, SCR={x:356,y:36,w:688,h:387};
+let zoom=false;
+function layout(){
+  const sc=$('#scene'),bar=$('#bar');const W=sc.clientWidth,H=sc.clientHeight-bar.offsetHeight;
+  let s,tx,ty;
+  if(zoom){s=Math.min((W-20)/SCR.w,(H-20)/SCR.h);tx=W/2-(SCR.x+SCR.w/2)*s;ty=H/2-(SCR.y+SCR.h/2)*s;}
+  else{s=Math.min(W/WORLD.w,H/WORLD.h);tx=(W-WORLD.w*s)/2;ty=(H-WORLD.h*s)/2;}
+  $('#world').style.transform=`translate(${tx}px,${ty}px) scale(${s})`;
+  const L=$('#screenLayer');L.style.left=(tx+SCR.x*s)+'px';L.style.top=(ty+SCR.y*s)+'px';L.style.width=SCR.w*s+'px';L.style.height=SCR.h*s+'px';
+  $('#screen').style.transform=`scale(${SCR.w*s/960})`;
+}
+window.addEventListener('resize',layout);
+function setZoom(z){zoom=z;$('#zoomBtn').textContent=z?'🔍 Pohled na stůl':'🔍 Přiblížit obrazovku';layout();}
+$('#zoomBtn').onclick=()=>setZoom(!zoom);
+let toastT=0;
+function toast(t,ms){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),ms||3500);}
+
+function openLid(){
+  if(S.lid) return;
+  S.lid=true;$('#laptop').classList.add('open');
+  setTimeout(()=>{$('#scene').classList.add('lidopen');$('#powerBtn').disabled=false;$('#zoomBtn').hidden=false;setZoom(false);},1150);
+}
+$('#laptop').addEventListener('click',()=>{if(!S.lid) openLid();});
+$('#laptop').style.cursor='pointer';
+
+/* ---------- fyzické věci: flashky, kabel ---------- */
+function renderPhys(){
+  const u=S.usb;
+  $('#flashA').classList.toggle('gone',u==='A');$('#flashB').classList.toggle('gone',u==='B');
+  $('#cable').classList.toggle('gone',S.lan);
+  $('#usbIn').style.display=u?'block':'none';
+  $('#usbIn').innerHTML=u?`<div style="transform:rotate(100deg);transform-origin:20px 20px">${u==='A'?IC.usb:IC.usbR}</div>`:'';
+  $('#lanIn').style.display=S.lan?'block':'none';
+  const su=$('#slotUsb');su.classList.toggle('full',!!u);su.innerHTML=u?`<span>USB port · klik = vytáhnout</span><b>${FLASH[u].name}</b>`:'<span>USB port</span><b>prázdný</b>';
+  const sl=$('#slotLan');sl.classList.toggle('full',S.lan);sl.innerHTML=S.lan?'<span>LAN · klik = odpojit</span><b>Síťový kabel</b>':'<span>Síťový port (LAN)</span><b>prázdný</b>';
+  $('#chipA').classList.toggle('gone',u==='A');$('#chipA').innerHTML=IC.usb+'<span>Instalační flashka<br><small style="color:var(--soft)">OKNA 11</small></span>';
+  $('#chipB').classList.toggle('gone',u==='B');$('#chipB').innerHTML=IC.usbR+'<span>Záložní flashka<br><small style="color:var(--soft)">také OKNA 11</small></span>';
+  $('#chipC').classList.toggle('gone',S.lan);$('#chipC').innerHTML=IC.lan+'<span>Síťový kabel</span>';
+  const on=S.on;$('#powerBtn').classList.toggle('on',on);$('#powerBtn3d').classList.toggle('on',on);$('#led3d').classList.toggle('on',on);
+}
+function insertFlash(k){
+  if(!S.lid){toast('Nejdřív otevři notebook.');return;}
+  if(S.usb){toast('USB port je obsazený – nejdřív vytáhni druhou flashku.');return;}
+  S.usb=k;S.ejected=false;renderPhys();
+  toast(`${FLASH[k].name} je zasunutá v USB portu.`);
+  onUsbChange(null,k);
+}
+function removeFlash(){
+  const k=S.usb;if(!k) return;
+  S.usb=null;renderPhys();toast(`${FLASH[k].name} je vytažená.`);
+  onUsbChange(k,null);
+}
+function plugLan(v){if(!S.lid&&v){toast('Nejdřív otevři notebook.');return;}S.lan=v;renderPhys();toast(v?'Síťový kabel je zapojený.':'Síťový kabel je odpojený.');onNetChange();}
+$('#flashA').onclick=()=>insertFlash('A');$('#flashB').onclick=()=>insertFlash('B');
+$('#chipA').onclick=()=>insertFlash('A');$('#chipB').onclick=()=>insertFlash('B');
+$('#usbIn').onclick=removeFlash;$('#slotUsb').onclick=()=>{if(S.usb)removeFlash();};
+$('#cable').onclick=()=>plugLan(true);$('#chipC').onclick=()=>plugLan(true);
+$('#lanIn').onclick=()=>plugLan(false);$('#slotLan').onclick=()=>{if(S.lan)plugLan(false);};
+
+/* ---------- tlačítko napájení: klik = zapnout, podržet = vypnout ---------- */
+let holdT=0,holdStart=0,holdRaf=0;
+function pDown(e){
+  e.preventDefault();ac();
+  if(!S.lid){openLid();return;}
+  if(!S.on){powerOn();return;}
+  holdStart=performance.now();
+  const ring=$('#ringC');
+  const step=()=>{const p=Math.min(1,(performance.now()-holdStart)/3000);ring.style.strokeDashoffset=214*(1-p);if(p<1)holdRaf=requestAnimationFrame(step);};step();
+  holdT=setTimeout(()=>{hardOff();toast('Počítač je vynuceně vypnutý. Zapneš ho dalším stiskem ⏻.');},3000);
+}
+function pUp(){
+  if(!holdStart) return;
+  const dt=performance.now()-holdStart;holdStart=0;clearTimeout(holdT);cancelAnimationFrame(holdRaf);$('#ringC').style.strokeDashoffset=214;
+  if(dt<2900&&S.on) toast('Počítač běží. Pro vynucené vypnutí podrž tlačítko napájení 3 sekundy.');
+}
+['powerBtn','powerBtn3d'].forEach(id=>{const b=$('#'+id);b.addEventListener('pointerdown',pDown);b.addEventListener('pointerup',pUp);b.addEventListener('pointerleave',pUp);});
+
+/* ================= OBRAZOVKA ================= */
+const scr=$('#screen');
+let keyH=null;
+function show(cls,html){scr.className='scr '+cls;scr.innerHTML=html;S.screen=cls;S.rr=null;keyH=null;}
+document.addEventListener('keydown',e=>{
+  if(!S||!$('#startDlg').hidden||!$('#endDlg').hidden) return;
+  if(keyH){keyH(e);}
+});
+function modal(html){closeModal();const d=document.createElement('div');d.className='mdl';d.innerHTML=html;scr.appendChild(d);return d;}
+function closeModal(){scr.querySelectorAll('.mdl').forEach(m=>m.remove());}
+
+/* ================= ZAPNUTÍ, POST, BOOT ================= */
+function hardOff(){T.clear();S.gen++;B=null;S.on=false;keyH=null;S.wins=[];show('off','');renderPhys();if(S.setup&&S.setup.installing){S.setup.installing=false;}}
+function reboot(msg){T.clear();S.gen++;B=null;S.on=false;S.wins=[];show('off','');renderPhys();setTimeout(()=>{if(!S.on&&S.screen==='off')powerOn();},700);}
+function powerOn(){
+  S.gen++;const g=S.gen;S.on=true;renderPhys();done('t1');
+  S.usbAtPost=S.usb;S.delHit=false;
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+  if(!zoom&&S.lid) setZoom(true);
+  show('post',`<div class="post"><div class="logo">LAPTEX</div><div class="sub">EDU 14 · SCHOOL EDITION</div><div class="bar"><i></i></div>
+    <div class="press mono" id="postMsg">Press <b>DEL</b> to enter SETUP</div></div>`);
+  beep();
+  keyH=e=>{if(e.key==='Delete'||e.code==='Delete'){e.preventDefault();if(!S.delHit){S.delHit=true;const m=$('#postMsg');if(m)m.innerHTML='<b>Entering SETUP...</b>';}}};
+  T.set(()=>{if(!alive(g))return;keyH=null;if(S.delHit)biosEnter();else bootSeq(g);},3500);
+}
+function devAvail(d){if(d==='ssd'||d==='pxe')return true;if(d==='usbA')return S.usbAtPost==='A';if(d==='usbB')return S.usbAtPost==='B';return false;}
+async function bootSeq(g,only){
+  show('console','<div class="console mono" id="con"></div>');
+  const con=$('#con');const line=(t,c)=>{const d=document.createElement('div');if(c)d.className=c;d.textContent=t;con.appendChild(d);};
+  const list=only?[only]:S.bios.order.filter(d=>d&&devAvail(d));
+  for(const d of list){
+    if(d==='ssd'){
+      line('Booting from '+DEV_NAME.ssd+' ...');await wait(700);if(!alive(g))return;
+      const visible=true;
+      if(S.osStage>=1&&visible){bootOS(g);return;}
+      line('  No boot loader found on this device.','e');await wait(600);if(!alive(g))return;
+    }else if(d==='pxe'){
+      line('>>Start PXE over IPv4.');await wait(1400);if(!alive(g))return;
+      if(!S.lan) line('  PXE-E61: Media test failure, check cable.','e');
+      else line('  PXE-E16: No valid offer received.','e');
+      await wait(600);if(!alive(g))return;
+    }else{
+      line('Booting from '+DEV_NAME[d]+' ...','w');await wait(800);if(!alive(g))return;
+      installerBoot(g,d.slice(3));return;
+    }
+  }
+  line('');line('No bootable device found.','y');line('Insert boot media in selected Boot device and press any key to restart.','y');
+  const c=document.createElement('div');c.innerHTML='<span class="blink">_</span>';con.appendChild(c);
+  done('t2');
+  keyH=e=>{if(['Shift','Control','Alt','Meta'].includes(e.key))return;e.preventDefault();reboot();};
+  con.onclick=()=>reboot();
+}
+
+/* ================= BIOS ================= */
+let B=null;
+const TABS=['Main','Advanced','Boot','Security','Save & Exit'];
+const lbl=v=>v===null?'Disabled':(DEV_NAME[v]||v);
+function bootChoices(){const a=['ssd','pxe'];if(S.usbAtPost)a.push('usb'+S.usbAtPost);a.push(null);return a;}
+function setBootSlot(i,v){const o=B.p.order;const old=o[i];
+  if(v===null){o[i]=null;return;}
+  const j=o.indexOf(v);if(j>=0){if(j!==i){o[j]=old;o[i]=v;}return;}
+  // nové zařízení: vloží se na místo i, ostatní se posunou dolů (zahodí se první Disabled, jinak poslední)
+  const n=o.slice();n.splice(i,0,v);const k=n.indexOf(null);if(k>=0)n.splice(k,1);else n.pop();B.p.order=n.slice(0,3);}
+function biosRows(){
+  const p=B.p,now=new Date(),pad=n=>String(n).padStart(2,'0');
+  switch(B.tab){
+  case 0:return [
+    {l:'BIOS Vendor',v:'Laptex Setup Utility'},{l:'BIOS Version',v:'1.14.2 (09/2026)'},{l:'Model',v:'LAPTEX Edu 14'},{gap:1},
+    {l:'Processor',v:'4 Cores / 8 Threads @ 2.40 GHz'},{l:'Total Memory',v:'8192 MB'},
+    {l:'Storage',v:DEV_NAME.ssd},{l:'SMART Status',v:'OK'},
+    {l:'USB Devices',v:S.usbAtPost?FLASH[S.usbAtPost].label+' (16 GB)':'None'},{gap:1},
+    {l:'System Date',v:`${pad(now.getMonth()+1)}/${pad(now.getDate())}/${now.getFullYear()}`},
+    {l:'System Time',v:`${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`},
+  ];
+  case 1:return [
+    {head:'Storage Configuration'},
+    {l:'Storage Mode',v:p.storage==='vmd'?'Intel RST (VMD)':'AHCI',opts:['vmd','ahci'],ol:v=>v==='vmd'?'Intel RST (VMD)':'AHCI',get:()=>p.storage,set:v=>p.storage=v,
+      help:'Režim řadiče disku. Intel RST (VMD) potřebuje pro instalaci systému ovladač řadiče. AHCI je standardní režim, který systémy znají bez dalších ovladačů.'},
+    {head:'Device Configuration'},
+    {l:'Wireless LAN',v:p.wlan?'Enabled':'Disabled',opts:[true,false],ol:v=>v?'Enabled':'Disabled',get:()=>p.wlan,set:v=>p.wlan=v,help:'Zapne nebo vypne Wi‑Fi kartu.'},
+    {l:'Virtualization Technology',v:p.virt?'Enabled':'Disabled',opts:[true,false],ol:v=>v?'Enabled':'Disabled',get:()=>p.virt,set:v=>p.virt=v,help:'Podpora virtualizace procesoru (virtuální počítače).'}];
+  case 2:return [
+    {l:'Boot Mode',v:'UEFI'},
+    {l:'Fast Boot',v:p.fast?'Enabled':'Disabled',opts:[false,true],ol:v=>v?'Enabled':'Disabled',get:()=>p.fast,set:v=>p.fast=v,help:'Rychlý start – zkrátí test hardwaru při zapnutí.'},
+    {head:'Boot Option Priorities'},
+    ...[0,1,2].map(i=>({l:'Boot Option #'+(i+1),v:lbl(p.order[i]),opts:bootChoices(),ol:lbl,get:()=>p.order[i],set:v=>setBootSlot(i,v),
+      help:'Pořadí zařízení, ze kterých se počítač pokusí spustit systém. Nejdřív zkusí #1, když tam systém není, zkusí #2 atd.<br><br>Zařízení připojená po zapnutí počítače se tu objeví až po restartu.'})),
+    {gap:1},{l:'Detected USB',v:S.usbAtPost?FLASH[S.usbAtPost].label:'None'}];
+  case 3:return [
+    {l:'Supervisor Password',v:'Not Installed'},{l:'User Password',v:'Not Installed'},{gap:1},
+    {l:'Secure Boot',v:p.secure?'Enabled':'Disabled',opts:[true,false],ol:v=>v?'Enabled':'Disabled',get:()=>p.secure,set:v=>p.secure=v,help:'Zabezpečené spouštění – povolí jen podepsané zavaděče systému. Okna 11 ho vyžadují, nech zapnuté.'},
+    {l:'TPM 2.0',v:'Enabled'}];
+  case 4:{const rows=[
+    {l:'Save Changes and Exit',act:()=>confirmB('Save configuration and exit?',()=>{S.bios=JSON.parse(JSON.stringify(B.p));reboot();}),help:'Uloží změny a restartuje počítač.'},
+    {l:'Discard Changes and Exit',act:()=>confirmB('Quit without saving?',()=>reboot()),help:'Zahodí změny a restartuje počítač.'},
+    {l:'Load Optimized Defaults',act:()=>confirmB('Load Optimized Defaults?',()=>{B.p=defaultsBios();}),help:'Vrátí výchozí nastavení (neuloží ho – to udělá až Save Changes).'},
+    {head:'Boot Override'}];
+    for(const d of ['ssd','pxe','usbA','usbB']) if(devAvail(d)) rows.push({l:DEV_NAME[d],act:()=>{biosLeave();bootSeq(S.gen,d);},help:'Jednorázově nastartuje z tohoto zařízení (nastavení se neuloží).'});
+    return rows;}
+  }
+}
+const selectable=r=>r.opts||r.act;
+function biosEnter(){done('t3');if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();B={tab:0,row:-1,pop:null,conf:null,p:JSON.parse(JSON.stringify(S.bios))};firstRow();keyH=biosKey;renderBios();
+  if(S.usb&&!S.usbAtPost) toast('Flashku jsi zasunul/a až po zapnutí – BIOS ji uvidí až po restartu.',5000);}
+function biosLeave(){B=null;keyH=null;}
+function firstRow(){const r=biosRows();B.row=r.findIndex(selectable);}
+function move(d){const r=biosRows();if(B.row<0)return;let i=B.row;for(let k=0;k<r.length;k++){i=(i+d+r.length)%r.length;if(selectable(r[i])){B.row=i;return;}}}
+function confirmB(text,yes){B.conf={text,yes,sel:0};renderBios();}
+function openPop(r){const o=r.opts;B.pop={title:r.l,opts:o,ol:r.ol,set:r.set,sel:Math.max(0,o.findIndex(v=>v===r.get()))};renderBios();}
+function cycle(r,d){const o=r.opts;let i=o.findIndex(v=>v===r.get());i=(i+d+o.length)%o.length;r.set(o[i]);}
+function biosKey(e){
+  const k=e.key;
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Escape','F9','F10','+','-','PageUp','PageDown',' '].includes(k)||k==='y'||k==='n'||k==='Y'||k==='N') e.preventDefault();
+  if(B.conf){
+    if(k==='ArrowLeft'||k==='ArrowRight'||k==='Tab')B.conf.sel=1-B.conf.sel;
+    else if(k==='Enter'){const c=B.conf;B.conf=null;if(c.sel===0)c.yes();}
+    else if(k==='y'||k==='Y'){const c=B.conf;B.conf=null;c.yes();}
+    else if(k==='Escape'||k==='n'||k==='N')B.conf=null;
+    if(B)renderBios();return;
+  }
+  if(B.pop){
+    const p=B.pop;
+    if(k==='ArrowUp')p.sel=(p.sel-1+p.opts.length)%p.opts.length;
+    else if(k==='ArrowDown')p.sel=(p.sel+1)%p.opts.length;
+    else if(k==='Enter'){p.set(p.opts[p.sel]);B.pop=null;}
+    else if(k==='Escape')B.pop=null;
+    renderBios();return;
+  }
+  const rows=biosRows(),r=rows[B.row];
+  if(k==='ArrowLeft'){B.tab=(B.tab+4)%5;firstRow();}
+  else if(k==='ArrowRight'){B.tab=(B.tab+1)%5;firstRow();}
+  else if(k==='ArrowUp')move(-1);
+  else if(k==='ArrowDown')move(1);
+  else if(k==='Enter'&&r){if(r.opts)openPop(r);else if(r.act){r.act();}}
+  else if((k==='+'||k==='PageUp')&&r&&r.opts)cycle(r,-1);
+  else if((k==='-'||k==='PageDown')&&r&&r.opts)cycle(r,1);
+  else if(k==='F10')confirmB('Save configuration and exit?',()=>{S.bios=JSON.parse(JSON.stringify(B.p));reboot();});
+  else if(k==='F9')confirmB('Load Optimized Defaults?',()=>{B.p=defaultsBios();});
+  else if(k==='Escape')confirmB('Quit without saving?',()=>reboot());
+  if(B)renderBios();
+}
+function renderBios(){
+  if(!B)return;
+  const rows=biosRows();const r=rows[B.row]||{};
+  const rowsHtml=rows.map((x,i)=>{
+    if(x.gap)return '<div class="row gap"></div>';
+    if(x.head)return `<div class="row head">${esc(x.head)}</div>`;
+    const cls=['row'];if(selectable(x))cls.push('sel');if(i===B.row)cls.push('cur');
+    const v=x.opts?`[${esc(x.v)}]`:(x.v!=null?esc(x.v):'');
+    return `<div class="${cls.join(' ')}" data-i="${i}"><span>${esc(x.l)}</span><span class="v">${v}</span></div>`;}).join('');
+  let pop='';
+  if(B.pop){pop=`<div class="pop"><div class="pt">${esc(B.pop.title)}</div>${B.pop.opts.map((o,i)=>`<div class="po${i===B.pop.sel?' cur':''}" data-o="${i}">${esc(B.pop.ol(o))}</div>`).join('')}</div>`;}
+  if(B.conf){pop=`<div class="pop"><div class="pt">${esc(B.conf.text)}</div><div class="yn"><span class="${B.conf.sel===0?'cur':''}" data-yn="0">Yes</span><span class="${B.conf.sel===1?'cur':''}" data-yn="1">No</span></div></div>`;}
+  show('biosS',`<div class="bios"><div class="top"><div class="ttl">Laptex Setup Utility – Copyright (C) 2026 Laptex Inc.</div>
+    <div class="tabs">${TABS.map((t,i)=>`<div class="tab${i===B.tab?' on':''}" data-t="${i}">${t}</div>`).join('')}</div></div>
+    <div class="body"><div class="main">${rowsHtml}</div>
+    <div class="help"><div class="h">${r.help||(B.tab===0?'Základní informace o počítači.<br><br>Mezi kartami přepínáš šipkami ← →, položky vybíráš šipkami ↑↓ a měníš klávesou Enter.':'Vyber položku šipkami ↑↓.')}</div>
+    <div class="keys">→←: Select Screen<br>↑↓: Select Item<br>Enter: Select<br>+/-: Change Opt.<br>F9: Optimized Defaults<br>F10: Save &amp; Exit<br>ESC: Exit</div></div></div>
+    <div class="foot">Version 2.22.1286 Copyright (C) 2026 Laptex Inc.</div>${pop}</div>`);
+  keyH=biosKey;
+  const root=scr.querySelector('.bios');
+  root.onclick=ev=>{
+    const t=ev.target.closest('[data-t]'),rw=ev.target.closest('[data-i]'),po=ev.target.closest('[data-o]'),yn=ev.target.closest('[data-yn]');
+    if(yn){const c=B.conf;B.conf=null;if(yn.dataset.yn==='0')c.yes();if(B)renderBios();return;}
+    if(po){B.pop.set(B.pop.opts[+po.dataset.o]);B.pop=null;renderBios();return;}
+    if(B.pop||B.conf)return;
+    if(t){B.tab=+t.dataset.t;firstRow();renderBios();return;}
+    if(rw){const i=+rw.dataset.i,x=biosRows()[i];if(!selectable(x))return;
+      if(B.row===i){if(x.opts)openPop(x);else x.act();}else B.row=i;if(B)renderBios();}
+  };
+}
+
+/* ================= INSTALÁTOR ================= */
+const winTpl=(body,foot)=>`<div class="setup"><div class="win"><div class="tb">${LOGO(16)}<span>Instalace systému Okna 11</span><button class="x" data-cancel>✕</button></div>
+  <div class="wc">${body}</div>${foot?`<div class="ft">${foot}</div>`:''}</div></div>`;
+function installerBoot(g,k){
+  done('t4');S.storDrv=false;
+  if(S.osStage>=1){S.loops++;note('loop','Po instalaci se při restartu znovu spustila instalace z flashky');
+    alertSide('Pozor: z flashky se znovu spustila instalace. Systém už je nainstalovaný – proč se počítač spustil z flashky? (Nápověda u úkolu 6.)');}
+  S.setup={dev:k,page:'lang',sel:null,lic:false,edition:2};
+  show('splash',`<div class="splash"><div class="msg mono">Loading files...</div><div style="width:300px;height:10px;border:1px solid #888"><div id="lf" style="height:100%;width:0;background:#ddd;transition:width 1.8s linear"></div></div></div>`);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{const f=$('#lf');if(f)f.style.width='100%';}));
+  T.set(()=>{if(!alive(g))return;
+    show('splash',`<div class="splash">${LOGO(110)}<div class="spin"></div></div>`);
+    T.set(()=>{if(alive(g))setupPage('lang');},1600);
+  },2000);
+}
+function setupPage(p){
+  const st=S.setup;st.page=p;let body='',foot='';
+  if(p==='lang'){
+    body=`<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">${LOGO(40)}<h2 style="margin:0">Okna 11</h2></div>
+      <div class="frm"><label>Jazyk instalace:</label><select><option>Čeština</option><option>English (United States)</option><option>Slovenčina</option></select>
+      <label>Formát času a měny:</label><select><option>Čeština (Česko)</option><option>Slovenčina (Slovensko)</option></select>
+      <label>Klávesnice nebo metoda zadávání:</label><select><option>Česká</option><option>Česká (QWERTY)</option><option>Slovenská</option></select></div>
+      <p style="margin-top:auto;color:#555;font-size:13px">Zadejte svůj jazyk a další předvolby a pokračujte klepnutím na Další.</p>`;
+    foot='<button class="btn pri" data-go="start">Další</button>';
+  }else if(p==='start'){
+    body=`<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px">${LOGO(80)}
+      <button class="btn pri" style="font-size:16px;padding:10px 30px" data-go="key">Nainstalovat nyní</button>
+      <button class="lnk" data-go="repair" style="align-self:flex-start;margin-top:30px">Opravit počítač</button></div>`;
+  }else if(p==='repair'){
+    body=`<h2>Zvolte možnost</h2><div class="choice" data-go="start"><b>Pokračovat</b><span>Ukončit a pokračovat v instalaci</span></div>
+      <div class="choice" data-act="rep"><b>Odstranit potíže</b><span>Obnovit systém, nástroje pro opravu spouštění</span></div><div class="note" id="nt"></div>`;
+  }else if(p==='key'){
+    body=`<h2>Aktivace systému Okna</h2><p>Pokud kupujete Okna poprvé nebo je instalujete znovu, budete muset zadat platný kód Product Key. Najdete ho na krabici nebo v e-mailu.</p>
+      <input class="inp" id="pk" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX" style="width:100%;margin:6px 0 10px" maxlength="29">
+      <button class="lnk" data-go="edition" style="align-self:flex-start">Nemám kód Product Key</button><div class="note bad" id="nt"></div>`;
+    foot='<button class="btn" data-go="start">Zpět</button><button class="btn pri" data-act="key">Další</button>';
+  }else if(p==='edition'){
+    const eds=['Okna 11 Home','Okna 11 Pro','Okna 11 Education'];
+    body=`<h2>Vyberte operační systém, který chcete nainstalovat</h2>
+      <div class="ed">${eds.map((e,i)=>`<div class="${i===st.edition?'sel':''}" data-ed="${i}"><span>${e}</span><span style="color:#666">x64 · 9. 12. 2026</span></div>`).join('')}</div>
+      <p style="color:#555;font-size:13px;margin-top:10px">Popis: ${['Pro domácnosti.','Pro firmy a pokročilé uživatele.','Pro školy – obsahuje funkce pro správu ve škole.'][st.edition]}</p>`;
+    foot='<button class="btn" data-go="key">Zpět</button><button class="btn pri" data-go="license">Další</button>';
+  }else if(p==='license'){
+    body=`<h2>Příslušné poznámky a licenční podmínky</h2><div class="lic">${LICENSE}</div>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:10px;cursor:pointer"><input type="checkbox" id="licC"${st.lic?' checked':''}> Přijímám licenční podmínky softwaru Okna 11.</label>`;
+    foot=`<button class="btn" data-go="edition">Zpět</button><button class="btn pri" id="licN" data-go="type"${st.lic?'':' disabled'}>Další</button>`;
+  }else if(p==='type'){
+    body=`<h2>Jaký typ instalace chcete provést?</h2>
+      <div class="choice" data-act="upgrade"><b>Upgrade: Nainstalovat Okna a zachovat soubory, nastavení a aplikace</b><span>Tato možnost je k dispozici jen v případě, že už počítač má spuštěnou podporovanou verzi Oken.</span></div>
+      <div class="choice" data-go="disk"><b>Vlastní: Nainstalovat jenom Okna (pro pokročilé)</b><span>Soubory, nastavení a aplikace se nepřesunou. Pokud chcete měnit oddíly a jednotky, spusťte instalaci touto možností.</span></div>
+      <div class="note bad" id="nt"></div>`;
+    foot='<button class="btn" data-go="license">Zpět</button>';
+  }else if(p==='disk'){ renderDiskPage(); return; }
+  else if(p==='progress'){ runInstall(); return; }
+  show('setupS',winTpl(body,foot));
+  wireSetup();
+}
+function wireSetup(){
+  const st=S.setup;
+  scr.onclick=null;
+  const root=scr.querySelector('.setup');if(!root)return;
+  root.onclick=e=>{
+    const go=e.target.closest('[data-go]'),act=e.target.closest('[data-act]'),ed=e.target.closest('[data-ed]'),cancel=e.target.closest('[data-cancel]');
+    if(cancel){askCancel();return;}
+    if(ed){st.edition=+ed.dataset.ed;setupPage('edition');return;}
+    if(act){const a=act.dataset.act;
+      if(a==='key'){const v=$('#pk').value.trim();$('#nt').textContent=v?'Tento kód Product Key nefunguje. Zkontrolujte ho a zkuste to znovu, nebo zvolte „Nemám kód Product Key“.':'Zadejte kód Product Key, nebo zvolte „Nemám kód Product Key“.';}
+      if(a==='upgrade'){note('upgrade','Zvolen Upgrade místo Vlastní instalace');$('#nt').innerHTML='<b>Upgrade nejde použít.</b> Na počítači není žádný systém, který by šlo upgradovat, a počítač navíc nastartoval z instalační flashky. Vyberte Vlastní instalaci.';}
+      if(a==='rep'){$('#nt').textContent='Na tomhle počítači zatím není žádný systém, který by šlo opravit. Vrať se a pokračuj v instalaci.';}
+      return;}
+    if(go){setupPage(go.dataset.go);}
+  };
+  const lc=$('#licC');if(lc)lc.onchange=()=>{st.lic=lc.checked;$('#licN').disabled=!lc.checked;};
+}
+function askCancel(){
+  const m=modal(`<div class="box"><div class="bh">Instalace systému Okna 11</div><div class="bb">Opravdu chcete instalaci zrušit? Počítač se restartuje.</div>
+    <div class="bf"><button class="btn pri" data-y>Ano</button><button class="btn" data-n>Ne</button></div></div>`);
+  m.querySelector('[data-y]').onclick=()=>reboot();m.querySelector('[data-n]').onclick=closeModal;
+}
+const LICENSE=`<b>LICENČNÍ PODMÍNKY PRO SOFTWARE OKNA 11 (CVIČNÁ VERZE)</b><br><br>
+1. <b>Na co licence je.</b> Tato licence vám dovoluje nainstalovat jednu kopii softwaru na jedno zařízení. Software se nekupuje, ale licencuje – nevlastníte ho, jen ho smíte používat.<br><br>
+2. <b>Aktivace.</b> Software se po instalaci musí aktivovat platným kódem Product Key nebo digitální licencí. Bez aktivace některé funkce (např. přizpůsobení vzhledu) nefungují.<br><br>
+3. <b>Shromažďování dat.</b> Software může odesílat diagnostická data a údaje o používání. Které údaje odesílá, si můžete nastavit při prvním spuštění a kdykoli později v Nastavení.<br><br>
+4. <b>Aktualizace.</b> Software může automaticky stahovat a instalovat aktualizace, které opravují chyby a bezpečnostní problémy.<br><br>
+5. <b>Co nesmíte.</b> Software nesmíte dál prodávat, pronajímat, obcházet jeho technická omezení ani ho používat k nezákonné činnosti.<br><br>
+6. <b>Záruka.</b> Software se poskytuje „tak, jak je“. Za ztrátu dat odpovídá uživatel – proto si důležitá data zálohujte.<br><br>
+(Tohle je zkrácená cvičná licence. Skutečné licenční podmínky bývají mnohem delší – a i tak se vyplatí aspoň přelétnout, s čím souhlasíte.)`;
+
+/* ----- výběr disku ----- */
+const fmtSize=s=>s>=1?s.toFixed(1).replace('.',',')+' GB':Math.round(s*1024)+' MB';
+function diskVisible(){return S.fault!=='disk'||S.storDrv||S.bios.storage==='ahci';}
+function diskRows(){
+  const rows=[];
+  if(diskVisible()){let n=0;S.disk.forEach((p,i)=>{if(p.t==='free')rows.push({id:'d'+i,name:'Jednotka 0 – nepřidělené místo',size:p.s,free:p.s,type:'',i});
+    else{n++;rows.push({id:'d'+i,name:`Jednotka 0 – oddíl ${n}${p.t==='pri'&&p.os?': Okna':''}`,size:p.s,free:p.t==='pri'?(p.os?p.s-24.3:p.s-0.1):p.s*.4,type:PART_NAME[p.t],i});}});}
+  if(S.setup&&S.usb===S.setup.dev) rows.push({id:'usb',name:'Jednotka 1 – oddíl 1: '+FLASH[S.setup.dev].label,size:14.9,free:8.6,type:'Primární'});
+  return rows;
+}
+function renderDiskPage(msg,cls){
+  const st=S.setup,rows=diskRows();
+  if(st.sel&&!rows.some(r=>r.id===st.sel))st.sel=null;
+  const sel=rows.find(r=>r.id===st.sel);
+  const noDisk=!diskVisible();
+  if(noDisk&&!msg){msg='Nenašli jsme žádnou jednotku, na kterou by šlo systém nainstalovat. Chcete-li získat ovladač úložiště, klikněte na Načíst ovladač.';cls='warnbox';S.faultSeen=true;}
+  const part=sel&&sel.i!=null?S.disk[sel.i]:null;
+  const body=`<h2>Kam chcete Okna nainstalovat?</h2>
+    <div class="dlist"><table class="dtab"><thead><tr><th>Název</th><th>Celková velikost</th><th>Volné místo</th><th>Typ</th></tr></thead><tbody>
+    ${rows.map(r=>`<tr data-r="${r.id}" class="${r.id===st.sel?'sel':''}"><td>💽 ${esc(r.name)}</td><td>${fmtSize(r.size)}</td><td>${fmtSize(r.free)}</td><td>${r.type}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="dtools"><button data-d="refresh">⟳ Aktualizovat</button><button data-d="del"${part&&part.t!=='free'?'':' disabled'}>✕ Odstranit</button>
+      <button data-d="fmt"${part&&part.t!=='free'?'':' disabled'}>Formátovat</button><button data-d="new"${part&&part.t==='free'?'':' disabled'}>✳ Nový</button>
+      <button data-d="drv">Načíst ovladač</button></div>
+    <div class="note ${cls||''}" id="nt">${msg||''}</div>`;
+  const foot=`<button class="btn" data-go="type">Zpět</button><button class="btn pri" data-d="next"${sel?'':' disabled'}>Další</button>`;
+  show('setupS',winTpl(body,foot));
+  scr.querySelector('.setup').onclick=e=>{
+    if(e.target.closest('[data-cancel]')){askCancel();return;}
+    const tr=e.target.closest('[data-r]');if(tr){st.sel=tr.dataset.r;renderDiskPage();return;}
+    const go=e.target.closest('[data-go]');if(go){setupPage(go.dataset.go);return;}
+    const d=e.target.closest('[data-d]');if(!d||d.disabled)return;diskAct(d.dataset.d,sel,part);
+  };
+  S.rr=()=>renderDiskPage();
+}
+function mergeFree(){const out=[];for(const p of S.disk){const l=out[out.length-1];if(p.t==='free'&&l&&l.t==='free')l.s=+(l.s+p.s).toFixed(3);else out.push(p);}S.disk=out;}
+function createSystemParts(i){const sz=S.disk[i].s;const hasEfi=S.disk.some(p=>p.t==='efi');
+  if(hasEfi){S.disk.splice(i,1,{t:'pri',s:sz});return i;}
+  S.disk.splice(i,1,{t:'efi',s:.1},{t:'msr',s:.016},{t:'pri',s:+(sz-.716).toFixed(3)},{t:'rec',s:.6});return i+2;}
+function diskAct(a,sel,part){
+  const st=S.setup;
+  if(a==='refresh'){renderDiskPage();return;}
+  if(a==='del'){confirmS('Tento oddíl může obsahovat obnovovací soubory, systémové soubory nebo důležitý software. Pokud ho odstraníte, všechna data na něm budou ztracena.',()=>{S.disk[sel.i]={t:'free',s:part.s};mergeFree();st.sel=null;renderDiskPage();});return;}
+  if(a==='fmt'){confirmS('Pokud tento oddíl naformátujete, všechna data na něm budou ztracena.',()=>{part.os=false;renderDiskPage('Oddíl je naformátovaný.');});return;}
+  if(a==='new'){confirmS('Aby fungovaly všechny funkce, může systém Okna vytvořit další oddíly pro systémové soubory.',()=>{const ti=createSystemParts(sel.i);st.sel='d'+ti;renderDiskPage();});return;}
+  if(a==='drv'){loadDriverSetup();return;}
+  if(a==='next'){
+    if(sel.id==='usb'){note('flashdisk','Pokus nainstalovat systém na instalační flashku');renderDiskPage('<b>Na tuto jednotku nelze Okna nainstalovat.</b> Je to instalační médium, ze kterého instalace právě běží (USB flashka). Vyber vnitřní disk počítače – Jednotku 0.','bad');return;}
+    if(part.t==='efi'||part.t==='msr'||part.t==='rec'){note('badpart','Pokus instalovat na systémový nebo obnovovací oddíl');renderDiskPage(`<b>Na oddíl typu „${PART_NAME[part.t]}“ nelze Okna nainstalovat.</b> Je to malý pomocný oddíl. Vyber primární oddíl nebo nepřidělené místo.`,'bad');return;}
+    let ti=sel.i;if(part.t==='free')ti=createSystemParts(sel.i);
+    st.target=ti;setupPage('progress');
+  }
+}
+function confirmS(text,yes){const m=modal(`<div class="box"><div class="bh">Instalace systému Okna 11</div><div class="bb">${text}</div><div class="bf"><button class="btn pri" data-y>OK</button><button class="btn" data-n>Zrušit</button></div></div>`);
+  m.querySelector('[data-y]').onclick=()=>{closeModal();yes();};m.querySelector('[data-n]').onclick=closeModal;}
+/* ----- strom složek (flashka, disk C:) ----- */
+function usbTree(){return {n:'E:',label:`${FLASH[S.usb].label} (E:)`,kids:[{n:'boot'},{n:'efi'},{n:'sources'},{n:'Ovladace',kids:[{n:'Cipova_sada'},{n:'Grafika'},{n:'Uloziste'},{n:'WiFi'},{n:'Zvuk'}]}]};}
+function cTree(){return {n:'C:',label:'Místní disk (C:)',kids:[{n:'Okna',kids:[{n:'System32'}]},{n:'Program Files'},{n:'Uživatelé'}]};}
+function picker(title,roots,withSub,onOk){
+  let sel=null;const open=new Set(roots.map(r=>r.n));
+  const draw=()=>{
+    const lines=[];const walk=(node,path,depth)=>{const p=path?path+'\\'+node.n:node.n;const has=node.kids&&node.kids.length;
+      lines.push(`<div class="n${sel===p?' sel':''}" data-p="${esc(p)}" style="padding-left:${6+depth*16}px">${has?(open.has(p)?'▾':'▸'):'&nbsp;&nbsp;'} 📁 ${esc(node.label||node.n)}</div>`);
+      if(has&&open.has(p))node.kids.forEach(k=>walk(k,p,depth+1));};
+    roots.forEach(r=>walk(r,'',0));
+    m.querySelector('.tree').innerHTML=lines.join('')||'<div style="padding:8px;color:#888">Žádné jednotky.</div>';
+    m.querySelector('[data-ok]').disabled=!sel;
+  };
+  const m=modal(`<div class="box"><div class="bh">${esc(title)}</div><div class="bb"><div class="tree"></div>
+    ${withSub?'<label style="display:flex;gap:6px;margin-top:8px"><input type="checkbox" id="subC" checked> Zahrnout podsložky</label>':''}</div>
+    <div class="bf"><button class="btn pri" data-ok>OK</button><button class="btn" data-n>Zrušit</button></div></div>`);
+  m.querySelector('.tree').onclick=e=>{const n=e.target.closest('[data-p]');if(!n)return;const p=n.dataset.p;sel=p;if(open.has(p))open.delete(p);else open.add(p);draw();};
+  m.querySelector('[data-n]').onclick=closeModal;
+  m.querySelector('[data-ok]').onclick=()=>{const sub=withSub?$('#subC').checked:true;closeModal();onOk(sel,sub);};
+  draw();
+}
+const pathHits=(chosen,target,sub)=>chosen===target||(sub&&target.startsWith(chosen+'\\'));
+function loadDriverSetup(){
+  if(S.usb!==S.setup.dev){renderDiskPage('Instalační médium není připojené.','bad');return;}
+  const m=modal(`<div class="box"><div class="bh">Načíst ovladač</div><div class="bb">Chcete-li nainstalovat ovladač zařízení, který je potřeba k zobrazení jednotek, vložte instalační médium s ovladačem (flashku, CD) a klikněte na Procházet.</div>
+    <div class="bf"><button class="btn pri" data-b>Procházet</button><button class="btn" data-n>Zrušit</button></div></div>`);
+  m.querySelector('[data-n]').onclick=closeModal;
+  m.querySelector('[data-b]').onclick=()=>picker('Vyhledat složku s ovladačem',[usbTree()],false,(p)=>{
+    if(!p)return;
+    if(pathHits(p,'E:\\Ovladace\\Uloziste',true)){
+      const mm=modal(`<div class="box"><div class="bh">Vyberte ovladač, který chcete nainstalovat</div><div class="bb"><div class="ed"><div class="sel"><span>Intel RST VMD Controller 9A0B (E:\\Ovladace\\Uloziste\\iaStorVD.inf)</span></div></div></div>
+        <div class="bf"><button class="btn pri" data-y>Další</button><button class="btn" data-n>Zrušit</button></div></div>`);
+      mm.querySelector('[data-n]').onclick=closeModal;
+      mm.querySelector('[data-y]').onclick=()=>{closeModal();modal('<div class="box"><div class="bb" style="display:flex;gap:12px;align-items:center"><div class="spin" style="border-color:#ddd;border-top-color:#0f62c9;width:26px;height:26px;border-width:3px"></div> Načítání ovladače…</div></div>');
+        const g=S.gen;T.set(()=>{if(!alive(g))return;closeModal();S.storDrv=true;if(S.fault==='disk'){S.faultFixed='ovladač řadiče z flashky';}renderDiskPage('Ovladač načten – disk je teď vidět.');},1500);};
+    }else{
+      modalMsg('Načíst ovladač','Nenašly se žádné podepsané ovladače zařízení. Ujistěte se, že vybraná složka obsahuje ovladače pro řadič disku (úložiště).');
+    }
+  });
+}
+function modalMsg(title,text,err){const m=modal(`<div class="box"><div class="bh">${esc(title)}</div><div class="bb" style="display:flex">${err?'<span class="errico">!</span>':''}<div>${text}</div></div><div class="bf"><button class="btn pri" data-y>OK</button></div></div>`);
+  m.querySelector('[data-y]').onclick=closeModal;return m;}
+
+/* ----- instalace ----- */
+async function runInstall(){
+  const g=S.gen,st=S.setup;
+  if(S.usb!==st.dev){modalMsg('Instalace systému Okna 11','Instalační médium není připojené. Instalaci nelze spustit. Kód chyby: <b>0x80070015</b>',true).querySelector('[data-y]').onclick=()=>reboot();return;}
+  st.installing=true;
+  const steps=['Kopírování souborů Oken','Příprava souborů k instalaci','Instalace funkcí','Instalace aktualizací','Dokončování'];
+  const dur=[14000,50000,18000,18000,12000];
+  show('setupS',winTpl(`<h2>Instalují se Okna</h2><p style="color:#555;margin:0 0 6px">Stav:</p>
+    <ul class="steps">${steps.map((s,i)=>`<li id="st${i}">${s}<span id="sp${i}"></span></li>`).join('')}</ul>
+    <div style="margin-top:auto"><div class="pbar"><i id="pb"></i></div><p style="color:#666;font-size:12px;margin:6px 0 0">Během instalace se může počítač několikrát restartovat.</p></div>`,''));
+  scr.querySelector('.setup').onclick=e=>{if(e.target.closest('[data-cancel]'))askCancel();};
+  // oddíly se zapisují hned na začátku – po přerušení na disku zůstanou
+  const total=dur.reduce((a,b)=>a+b,0);let elapsed=0;
+  for(let i=0;i<steps.length;i++){
+    const li=$('#st'+i);if(li)li.className='doing';
+    for(let p=0;p<=100;p+=2){
+      if(!alive(g))return;
+      const sp=$('#sp'+i);if(sp)sp.textContent=' ('+p+' %)';
+      const pb=$('#pb');if(pb)pb.style.width=((elapsed+dur[i]*p/100)/total*100)+'%';
+      if(i===1&&p>=38&&st.dev==='A'&&S.fault==='flash'){installFail(g,'0x8007025D','Systém Okna nemůže nainstalovat požadované soubory. Ujistěte se, že jsou k dispozici všechny soubory potřebné k instalaci, a restartujte instalaci.');return;}
+      await waitS(dur[i]/50);
+    }
+    if(!alive(g))return;
+    if(li)li.className='ok';const sp=$('#sp'+i);if(sp)sp.textContent='';elapsed+=dur[i];
+  }
+  S.disk[st.target].os=true;S.osStage=1;st.installing=false;
+  S.storageAtInstall=S.bios.storage;
+  done('t5');
+  if(S.fault==='flash'&&st.dev==='B'&&!S.faultFixed)S.faultFixed='výměna za záložní flashku';
+  let n=10;
+  show('setupS',winTpl(`<h2>Okna se musí restartovat, aby mohla pokračovat</h2><p>Restart proběhne za <b id="cd">${n}</b> s.</p>`,'<button class="btn pri" data-rs>Restartovat nyní</button>'));
+  scr.querySelector('.setup').onclick=e=>{if(e.target.closest('[data-rs]'))reboot();if(e.target.closest('[data-cancel]'))reboot();};
+  const tick=()=>{if(!alive(g))return;n--;const c=$('#cd');if(c)c.textContent=n;if(n<=0)reboot();else T.set(tick,1000);};T.set(tick,1000);
+}
+function installFail(g,code,text){
+  S.setup.installing=false;S.faultSeen=true;
+  if(S.fault==='flash') alertSide('Instalace selhala s chybou 0x8007025D. Tahle chyba většinou znamená poškozené instalační médium. Co s tím?');
+  const m=modal(`<div class="box"><div class="bh">Instalace systému Okna 11</div><div class="bb" style="display:flex"><span class="errico">✕</span><div>${text}<br><br>Kód chyby: <b>${code}</b></div></div><div class="bf"><button class="btn pri" data-y>OK</button></div></div>`);
+  m.querySelector('[data-y]').onclick=()=>reboot();
+}
+function onUsbChange(oldK,newK){
+  if(!S.on) return;
+  if(S.setup&&oldK&&oldK===S.setup.dev&&(S.screen==='setupS'||S.screen==='splash')){
+    if(S.setup.installing){note('pulled','Flashka vytažená během kopírování souborů instalace');S.setup.installing=false;const g=S.gen;T.clear();S.gen++;
+      const m=modal(`<div class="box"><div class="bh">Instalace systému Okna 11</div><div class="bb" style="display:flex"><span class="errico">✕</span><div>Instalační médium bylo odpojeno. Instalaci nelze dokončit. Kód chyby: <b>0x80070015</b></div></div><div class="bf"><button class="btn pri" data-y>OK</button></div></div>`);
+      m.querySelector('[data-y]').onclick=()=>reboot();}
+    else if(S.rr)S.rr();
+    return;
+  }
+  if(S.screen==='desk'){
+    if(oldK){if(!S.ejected)note('unsafe','Flashka vytažená z běžícího systému bez bezpečného vysunutí');S.ejected=false;}
+    if(newK)otoast('USB disk připojen','Jednotka E: '+FLASH[newK].label);
+    refreshWins();evalTasks();
+  }else if(S.rr)S.rr();
+}
+function onNetChange(){if(!S.on)return;if(S.screen==='desk'){refreshWins();renderTray();evalTasks();if(internet())otoast('Připojeno k síti','Máte přístup k internetu.');}else if(S.rr)S.rr();}
+const internet=()=>S.lan||(S.wifi==='SKOLA-ZACI'&&S.drv.wifi&&S.bios.wlan);
+
+/* ================= START SYSTÉMU ================= */
+async function bootOS(g){
+  show('splash',`<div class="splash">${LOGO(110)}<div class="spin"></div><div class="msg" id="sm"></div></div>`);
+  await wait(1800);if(!alive(g))return;
+  if(S.storageAtInstall&&S.storageAtInstall!==S.bios.storage){
+    show('console',`<div style="height:100%;background:#0a5aa8;color:#fff;padding:50px 70px;font-size:16px"><div style="font-size:70px;margin-bottom:20px">:(</div>
+      Počítač narazil na problém a musí se restartovat.<br><br>Kód zastavení: <b>INACCESSIBLE_BOOT_DEVICE</b><br><br><span style="font-size:13px;opacity:.85">Systém byl nainstalován s jiným režimem řadiče disku, než jaký je teď nastavený v BIOSu (Storage Mode). Vrať v BIOSu původní nastavení.</span></div>`);
+    note('bsod','Modrá obrazovka – po instalaci změněn režim řadiče disku v BIOSu');
+    T.set(()=>{if(alive(g))reboot();},9000);return;
+  }
+  if(S.osStage===1){
+    const m=$('#sm');for(let p=0;p<=100;p+=5){if(!alive(g))return;if(m)m.textContent='Příprava zařízení '+p+' %';await waitS(600);}
+    if(m)m.textContent='Připravuje se…';await waitS(2000);if(!alive(g))return;
+    oobe('region');return;
+  }
+  if(S.updPending){const m=$('#sm');for(let p=0;p<=100;p+=10){if(!alive(g))return;if(m)m.textContent='Pracuje se na aktualizacích '+p+' % – nevypínejte počítač';await waitS(700);}
+    S.updPending=false;S.updates=true;}
+  if(S.pass){lockScreen();return;}
+  desktop();
+}
+function lockScreen(){
+  show('lockS',`<div class="lock"><div class="av">👤</div><div style="font-size:20px">${esc(S.user)}</div>
+    <input type="password" class="inp" id="pw" placeholder="Heslo" style="width:220px"><div class="err" id="pe" style="color:#ffd0d0"></div><button class="btn" id="pgo">Přihlásit se</button></div>`);
+  const go=()=>{if($('#pw').value===S.pass)desktop();else{$('#pe').textContent='Heslo je nesprávné. Zkuste to znovu.';$('#pw').value='';}};
+  $('#pgo').onclick=go;$('#pw').onkeydown=e=>{if(e.key==='Enter')go();};setTimeout(()=>{const p=$('#pw');if(p)p.focus();},50);
+}
+
+/* ================= PRVNÍ SPUŠTĚNÍ (OOBE) ================= */
+const OB={region:'Česko',kbd:'Česká'};
+function ocard(ill,body,foot){return `<div class="oobe"><div class="ocard"><div class="il"><div class="big">${ill}</div></div><div class="oc">${body}<div class="ofoot">${foot}</div></div></div></div>`;}
+function oobe(p){
+  const g=S.gen;let html='';
+  if(p==='region'){const L=['Česko','Slovensko','Německo','Polsko','Rakousko','Spojené království'];
+    html=ocard('🌍',`<h2>Je tohle správná země nebo oblast?</h2><div class="lst">${L.map(x=>`<div class="${x===OB.region?'sel':''}" data-v="${x}">${x}</div>`).join('')}</div>`,'<button class="btn pri" data-n="kbd">Ano</button>');}
+  else if(p==='kbd'){const L=['Česká','Česká (QWERTY)','Česká – programátorská','Slovenská','Anglická (USA)'];
+    html=ocard('⌨️',`<h2>Je tohle správné rozložení klávesnice?</h2><p>Pokud chcete používat i jiné rozložení, můžete ho přidat v dalším kroku.</p><div class="lst">${L.map(x=>`<div class="${x===OB.kbd?'sel':''}" data-v="${x}">${x}</div>`).join('')}</div>`,'<button class="btn pri" data-n="kbd2">Ano</button>');}
+  else if(p==='kbd2'){html=ocard('⌨️',`<h2>Chcete přidat druhé rozložení klávesnice?</h2><p>Hodí se, když píšete i v jiném jazyce.</p>`,'<button class="btn" data-n="net">Přidat rozložení</button><button class="btn pri" data-n="net">Přeskočit</button>');}
+  else if(p==='net'){
+    let mid;
+    if(S.lan) mid='<div class="lst"><div class="sel"><span>🖧 Ethernet</span><span style="color:#2a8a3e">Připojeno</span></div></div>';
+    else if(S.drv.wifi) mid='<div class="lst"><div>SKOLA-ZACI</div></div>';
+    else mid='<div class="lst"><div style="color:#777;cursor:default">Nenašly se žádné sítě Wi‑Fi.</div></div><p style="margin-top:10px">Kabel není zapojený a pro Wi‑Fi asi chybí ovladač.</p>';
+    html=ocard('📶',`<h2>Připojme vás k síti</h2><p>K dokončení nastavení se budete potřebovat připojit k internetu.</p>${mid}`,
+      S.lan?'<button class="btn pri" data-n="pcname">Další</button>':'<button class="lnk" data-n="offline">Nemám internet</button><button class="btn pri" disabled>Další</button>');}
+  else if(p==='offline'){html=ocard('📵',`<h2>Je toho víc, co jde s připojením k internetu</h2><p>Bez internetu teď nepůjde stáhnout ovladače a aktualizace. Připojit se můžete i později.</p>`,'<button class="lnk" data-n="net">Zpět – připojit se</button><button class="btn pri" data-n="pcname">Pokračovat s omezeným nastavením</button>');}
+  else if(p==='pcname'){html=ocard('💻',`<h2>Pojmenujte své zařízení</h2><p>Podle jména počítač poznáte v síti. Nejvýš 15 znaků: písmena bez diakritiky, číslice a pomlčka, žádné mezery.</p>
+      <input class="inp" id="pcn" maxlength="20" placeholder="např. NB-UC12-05" style="width:260px" value="${esc(S.pc)}"><div class="err" id="er"></div>`,'<button class="lnk" data-n="skipname">Přeskočit pro teď</button><button class="btn pri" data-a="pcname">Další</button>');}
+  else if(p==='user'){html=ocard('👤',`<h2>Kdo bude toto zařízení používat?</h2><p>Zadejte jméno účtu (bez znaků \\ / : * ? " < > |).</p>
+      <input class="inp" id="un" maxlength="20" placeholder="Jméno uživatele" style="width:260px" value="${esc(S.user)}"><div class="err" id="er"></div>`,'<button class="btn pri" data-a="user">Další</button>');}
+  else if(p==='pass'){html=ocard('🔑',`<h2>Vytvořte heslo, které si snadno zapamatujete</h2><p>Heslo můžete nechat prázdné – pak se k počítači přihlásí kdokoli. Když ho zadáte, musíte si ho pamatovat!</p>
+      <input class="inp" type="password" id="p1" placeholder="Heslo" style="width:260px"><input class="inp" type="password" id="p2" placeholder="Potvrďte heslo" style="width:260px;margin-top:8px"><div class="err" id="er"></div>`,'<button class="btn pri" data-a="pass">Další</button>');}
+  else if(p==='privacy'){const P=['Poloha – aplikace mohou zjistit, kde jste','Najít moje zařízení','Odesílat volitelná diagnostická data','Zlepšovat rukopis a psaní','Přizpůsobené prostředí podle diagnostických dat','Reklamní identifikátor pro cílenou reklamu'];
+    S.priv=S.priv||P.map(()=>true);
+    html=ocard('🛡️',`<h2>Zvolte nastavení ochrany osobních údajů</h2><p>Zvažte, co opravdu potřebujete. Nastavení můžete kdykoli změnit.</p>
+      <div style="overflow:auto;max-height:230px">${P.map((x,i)=>`<div class="tog"><span>${x}</span><div class="sw${S.priv[i]?' on':''}" data-sw="${i}"></div></div>`).join('')}</div>`,'<button class="btn pri" data-a="privacy">Přijmout</button>');}
+  else if(p==='final'){show('splash',`<div class="splash" style="background:linear-gradient(135deg,#0d1b3d,#163a73)"><div class="spin"></div><div class="msg" id="fm">Chvilku strpení…</div></div>`);
+    (async()=>{await waitS(2500);if(!alive(g))return;const m=$('#fm');if(m)m.textContent='Připravujeme pro vás pár věcí…';await waitS(3000);if(!alive(g))return;
+      S.osStage=2;desktop();})();return;}
+  show('oobeS',html);
+  S.rr=(p==='net')?()=>oobe('net'):null;
+  const root=scr.querySelector('.oobe');
+  root.onclick=e=>{
+    const v=e.target.closest('[data-v]');if(v){const lst=v.parentElement;lst.querySelectorAll('div').forEach(d=>d.classList.remove('sel'));v.classList.add('sel');if(p==='region')OB.region=v.dataset.v;if(p==='kbd')OB.kbd=v.dataset.v;return;}
+    const sw=e.target.closest('[data-sw]');if(sw){const i=+sw.dataset.sw;S.priv[i]=!S.priv[i];sw.classList.toggle('on',S.priv[i]);return;}
+    const n=e.target.closest('[data-n]');if(n){if(n.dataset.n==='skipname'){S.pc='PC-'+Math.random().toString(36).slice(2,7).toUpperCase();oobe('user');}else oobe(n.dataset.n);return;}
+    const a=e.target.closest('[data-a]');if(!a)return;const er=$('#er');
+    if(a.dataset.a==='pcname'){const v=$('#pcn').value.trim();
+      if(!v){er.textContent='Zadejte název, nebo zvolte Přeskočit.';return;}
+      if(v.length>15){er.textContent='Název může mít nejvýš 15 znaků.';return;}
+      if(/\s/.test(v)){er.textContent='Název nesmí obsahovat mezery.';return;}
+      if(!/^[A-Za-z0-9-]+$/.test(v)){er.textContent='Použij jen písmena bez diakritiky, číslice a pomlčku.';return;}
+      if(/^\d+$/.test(v)){er.textContent='Název nesmí být jenom z číslic.';return;}
+      S.pc=v.toUpperCase();oobe('user');}
+    if(a.dataset.a==='user'){const v=$('#un').value.trim();
+      if(!v){er.textContent='Zadejte jméno uživatele.';return;}
+      if(/[\\/:*?"<>|]/.test(v)){er.textContent='Jméno nesmí obsahovat znaky \\ / : * ? " < > |';return;}
+      if(/^(administrator|admin|guest|host)$/i.test(v)){er.textContent='Toto jméno je vyhrazené systémem. Zvolte jiné.';return;}
+      S.user=v;oobe('pass');}
+    if(a.dataset.a==='pass'){const p1=$('#p1').value,p2=$('#p2').value;if(p1!==p2){er.textContent='Hesla se neshodují.';return;}S.pass=p1;oobe('privacy');}
+    if(a.dataset.a==='privacy'){S.privacyOn=S.priv.filter(Boolean).length;oobe('final');}
+  };
+  const inp=scr.querySelector('input');if(inp)setTimeout(()=>inp.focus(),50);
+}
+
+/* ================= PLOCHA ================= */
+function desktop(){
+  done('t6');
+  show('desk',`<div id="os"><div class="wall-logo">${LOGO(180)}</div><div class="dicons" id="dicons"></div><div id="wins"></div>
+    <div class="taskbar"><button class="tbtn" id="startB" title="Start">${LOGO(22)}</button>
+      <button class="tbtn" data-app="explorer" title="Průzkumník">${IC.folder}</button><button class="tbtn" data-app="browser" title="Prohlížeč">${IC.web}</button><button class="tbtn" data-app="settings" title="Nastavení">${IC.gear}</button>
+      <div class="tray" id="tray"></div></div><div id="pops"></div></div>`);
+  S.wins=[];renderOs();renderTray();
+  const os=$('#os');
+  os.addEventListener('click',e=>{
+    const ap=e.target.closest('[data-app]');if(ap){closePops();openApp(ap.dataset.app);return;}
+    if(e.target.closest('#startB')){togglePop('start');return;}
+    if(e.target.closest('[data-tray=net]')){togglePop('net');return;}
+    if(e.target.closest('[data-tray=snd]')){togglePop('snd');return;}
+    if(!e.target.closest('.startm,.panelpop,.pmenu'))closePops();
+  });
+  if(S.drv.audio)chime();
+  const clk=()=>{const c=$('#clock');if(c){const d=new Date();c.innerHTML=d.toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'})+'<br>'+d.toLocaleDateString('cs-CZ');}};
+  clk();T.every(clk,10000);
+  if(!S.drv.gpu)T.set(()=>otoast('Obrazovka','Rozlišení obrazovky je nízké. Zkontroluj ovladač grafiky.'),2500);
+  if(S.apps.boost)startBoostSpam();
+  evalTasks();
+}
+function renderOs(){
+  const os=$('#os');if(!os)return;os.classList.toggle('low',!S.drv.gpu);
+  const ic=[{a:'explorer',n:'Tento počítač',i:IC.pc},{a:'bin',n:'Koš',i:IC.bin}];
+  if(S.bloat)ic.push({a:'bloat',n:'SuperLišta',i:IC.app('#9c27b0')});
+  if(S.apps.boost)ic.push({a:'boost',n:'PC Turbo Booster',i:IC.app('#ff00aa')});
+  $('#dicons').innerHTML=ic.map(x=>`<div class="dicon" data-app="${x.a}">${x.i}${esc(x.n)}</div>`).join('');
+  renderWins();
+}
+function renderTray(){
+  const t=$('#tray');if(!t)return;
+  const net=internet()?(S.lan?'🖧':'📶'):'🌐̸';
+  t.innerHTML=`<button class="tbtn" data-tray="net" title="Síť">${internet()?(S.lan?'🖧':'📶'):'<span style="opacity:.8">🌐✕</span>'}</button>
+    <button class="tbtn" data-tray="snd" title="Zvuk">${S.drv.audio?'🔊':'🔇'}</button><div class="clock" id="clock"></div>`;
+  const c=$('#clock');if(c){const d=new Date();c.innerHTML=d.toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'})+'<br>'+d.toLocaleDateString('cs-CZ');}
+}
+function otoast(t,txt){const p=$('#pops');if(!p)return;const d=document.createElement('div');d.className='otoast';d.innerHTML=`<b>${esc(t)}</b>${esc(txt)}`;p.appendChild(d);
+  setTimeout(()=>d.remove(),5000);}
+let popOpen=null;
+function closePops(){popOpen=null;scr.querySelectorAll('.startm,.panelpop,.pmenu').forEach(x=>x.remove());}
+function togglePop(k){if(popOpen===k){closePops();return;}closePops();popOpen=k;const os=$('#os');const d=document.createElement('div');
+  if(k==='start'){d.className='startm';
+    const apps=[['settings','Nastavení',IC.gear],['devmgr','Správce zařízení',IC.dev],['update','Aktualizace',IC.upd],['store','Centrum softwaru',IC.store],['explorer','Průzkumník',IC.folder],['browser','Prohlížeč',IC.web]];
+    for(const k2 in APPS)if(S.apps[k2]==='ok')apps.push(['app:'+k2,APPS[k2].n,IC.app(APPS[k2].c)]);
+    d.innerHTML=`<div style="font-weight:600;margin-bottom:8px">Připnuté</div><div class="grid">${apps.map(a=>`<div class="app" data-app="${a[0]}">${a[2]}${esc(a[1])}</div>`).join('')}</div>
+      <div class="sf"><span>👤 ${esc(S.user)}</span><button class="tbtn" style="color:#333" data-pw>⏻</button></div>`;
+    d.onclick=e=>{if(e.target.closest('[data-pw]')){e.stopPropagation();const pm=document.createElement('div');pm.className='pmenu';pm.innerHTML='<div data-pm="restart">Restartovat</div><div data-pm="off">Vypnout</div>';d.appendChild(pm);
+      pm.onclick=ev=>{const a=ev.target.closest('[data-pm]');if(!a)return;closePops();shutdownOS(a.dataset.pm);};}};
+  }else if(k==='net'){d.className='panelpop';d.innerHTML=netPanel();d.onclick=netClick;}
+  else if(k==='snd'){d.className='panelpop';d.innerHTML=S.drv.audio?'<b>Zvuk</b><p>Reproduktory (Zvuk LPX HD Audio)</p><input type="range" style="width:100%">':'<b>Zvuk</b><p style="color:#b3261e">Není nainstalované žádné výstupní zvukové zařízení.</p><p>Chybí ovladač zvukové karty – podívej se do Správce zařízení.</p>';}
+  os.appendChild(d);
+}
+function netPanel(){
+  let h=`<b>Síť</b><div style="margin:6px 0 10px">${S.lan?'🖧 Ethernet: <b style="color:#2a8a3e">Připojeno, internet</b>':'🖧 Ethernet: kabel nezapojen'}</div><b>Wi‑Fi</b>`;
+  if(!S.drv.wifi)h+='<p style="color:#b3261e">Nenašel se žádný adaptér Wi‑Fi.</p><p>Bez ovladače Wi‑Fi karty se Wi‑Fi nezapne.</p>';
+  else if(!S.bios.wlan)h+='<p style="color:#b3261e">Wi‑Fi adaptér je vypnutý v BIOSu.</p>';
+  else h+=['SKOLA-ZACI','SKOLA-UCITELE','Kubuv mobil'].map(n=>`<div class="net" data-net="${n}"><span>📶 ${n}</span><span>${S.wifi===n?'<b style="color:#2a8a3e">Připojeno</b>':'🔒'}</span></div>`).join('')+'<div id="wfp"></div>';
+  return h;
+}
+function netClick(e){
+  e.stopPropagation();
+  const n=e.target.closest('[data-net]');if(n){const name=n.dataset.net;if(S.wifi===name)return;
+    $('#wfp').innerHTML=`<div style="margin-top:8px">Heslo k síti <b>${esc(name)}</b>:<br><input class="inp" id="wpw" type="password" style="width:100%;margin-top:4px"><div class="err" id="we"></div><button class="btn pri" id="wgo" style="margin-top:4px">Připojit</button></div>`;
+    const go=()=>{const v=$('#wpw').value;if(name==='SKOLA-ZACI'&&v==='Sporilov2026'){S.wifi=name;closePops();otoast('Wi‑Fi','Připojeno k SKOLA-ZACI');onNetChange();}
+      else $('#we').textContent=name==='SKOLA-ZACI'?'Heslo není správné.':'K této síti nemáš heslo. Použij síť pro žáky.';};
+    $('#wgo').onclick=go;$('#wpw').onkeydown=ev=>{if(ev.key==='Enter')go();};$('#wpw').focus();}
+}
+function shutdownOS(how){
+  const g=S.gen;show('splash',`<div class="splash" style="background:linear-gradient(140deg,#0b4f7a,#2f9d8f)"><div class="spin"></div><div class="msg">${how==='restart'?'Restartování…':'Vypínání…'}</div></div>`);
+  T.set(()=>{if(!alive(g))return;if(how==='restart')reboot();else{hardOff();}},1600);
+}
+
+/* ----- okna aplikací ----- */
+const APPDEF={
+  explorer:{t:'Tento počítač',w:440,h:270,r:rExplorer},devmgr:{t:'Správce zařízení',w:470,h:320,r:rDevmgr},update:{t:'Aktualizace systému Okna',w:470,h:300,r:rUpdate},
+  store:{t:'Centrum softwaru',w:520,h:320,r:rStore},settings:{t:'Nastavení',w:520,h:310,r:rSettings},browser:{t:'Prohlížeč',w:500,h:290,r:rBrowser},
+  bin:{t:'Koš',w:340,h:180,r:()=>'<p style="color:#666">Koš je prázdný.</p>'},
+  bloat:{t:'SuperLišta',w:360,h:190,r:()=>'<p><b>SuperLišta 3.0</b> – vaše nová domovská stránka Hledej.to! Všechno vyhledávání teď poběží přes nás. 😈</p><p style="color:#666">Tohle sis přibalil/a s instalací PDF čtečky. Odinstaluj v Nastavení → Aplikace.</p>'},
+  boost:{t:'PC Turbo Booster 2026',w:380,h:220,r:()=>'<p style="color:#c00;font-weight:700">⚠ NALEZENO 2 381 KRITICKÝCH PROBLÉMŮ!</p><p>Kupte si plnou verzi za 1 990 Kč a zrychlete svůj počítač o 300 %!</p><p style="color:#666">Tohle je typický „zbytečný“ program, který nic neopravuje a jen otravuje. Odinstaluj ho v Nastavení → Aplikace.</p>'}};
+function openApp(id){
+  if(id.startsWith('app:')){const k=id.slice(4);otoast(APPS[k].n,'Program běží. (V simulátoru se programy jen spustí.)');return;}
+  const ex=S.wins.find(w=>w.id===id);if(ex){ex.z=++S.zSeq;renderWins();return;}
+  const d=APPDEF[id];if(!d)return;const os=$('#os');const W=os.classList.contains('low')?640:960,H=os.classList.contains('low')?360:540;
+  const n=S.wins.length;S.wins.push({id,x:Math.max(4,Math.min(W-d.w-4,60+n*24)),y:Math.max(4,Math.min(H-40-d.h,20+n*20)),z:++S.zSeq,st:{}});renderWins();
+}
+function renderWins(){
+  const box=$('#wins');if(!box)return;const os=$('#os');const W=os.classList.contains('low')?640:960,H=os.classList.contains('low')?360:540;
+  box.innerHTML='';
+  for(const w of S.wins){const d=APPDEF[w.id];const ww=Math.min(d.w,W-8),hh=Math.min(d.h,H-48);w.x=Math.max(0,Math.min(w.x,W-ww));w.y=Math.max(0,Math.min(w.y,H-40-hh));
+    const el=document.createElement('div');el.className='wnd';el.style.cssText=`left:${w.x}px;top:${w.y}px;width:${ww}px;height:${hh}px;z-index:${w.z}`;
+    el.innerHTML=`<div class="wt">${esc(d.t)}<button class="x">✕</button></div><div class="wb">${d.r(w)}</div>`;
+    el.querySelector('.x').onclick=e=>{e.stopPropagation();S.wins=S.wins.filter(x=>x!==w);renderWins();};
+    el.addEventListener('pointerdown',()=>{if(w.z!==S.zSeq){w.z=++S.zSeq;el.style.zIndex=w.z;}});
+    const tb=el.querySelector('.wt');tb.addEventListener('pointerdown',e=>{if(e.target.closest('.x'))return;const sc=scr.getBoundingClientRect().width/960*(os.classList.contains('low')?1.5:1);const sx=e.clientX,sy=e.clientY,ox=w.x,oy=w.y;
+      const mv=ev=>{w.x=ox+(ev.clientX-sx)/sc;w.y=oy+(ev.clientY-sy)/sc;el.style.left=w.x+'px';el.style.top=w.y+'px';};
+      const up=()=>{document.removeEventListener('pointermove',mv);document.removeEventListener('pointerup',up);};
+      document.addEventListener('pointermove',mv);document.addEventListener('pointerup',up);});
+    el.querySelector('.wb').onclick=e=>{const fn=d.click;if(fn)fn(e,w);};
+    if(d.wire)d.wire(el,w);
+    box.appendChild(el);}
+}
+function refreshWins(){if(S.screen==='desk'){renderWins();}}
+APPDEF.explorer.click=(e,w)=>{const ej=e.target.closest('[data-eject]');if(ej){S.ejected=true;otoast('Bezpečné odebrání hardwaru','Teď můžeš flashku '+FLASH[S.usb].label+' vytáhnout z počítače.');refreshWins();return;}
+  const dr=e.target.closest('[data-drive]');if(dr){w.st.open=dr.dataset.drive;renderWins();}const bk=e.target.closest('[data-back]');if(bk){w.st.open=null;renderWins();}};
+function rExplorer(w){
+  const usbOk=S.usb&&!S.ejected;
+  if(w.st.open==='E'&&usbOk)return `<button class="btn" data-back style="min-width:0;padding:2px 10px;margin-bottom:8px">← Zpět</button><div>📁 boot<br>📁 efi<br>📁 sources<br>📁 Ovladace<br>📄 setup.exe</div>`;
+  if(w.st.open==='C')return `<button class="btn" data-back style="min-width:0;padding:2px 10px;margin-bottom:8px">← Zpět</button><div>📁 Okna<br>📁 Program Files<br>📁 Uživatelé</div>`;
+  return `<b>Zařízení a jednotky</b><div class="card2" data-drive="C" style="cursor:pointer;margin-top:6px">💽<div class="nm"><b>Místní disk (C:)</b><span>213 GB volných z 237 GB</span></div></div>
+    ${usbOk?`<div class="card2"><span data-drive="E" style="cursor:pointer">🔌</span><div class="nm" data-drive="E" style="cursor:pointer"><b>${FLASH[S.usb].label} (E:)</b><span>8,6 GB volných z 14,9 GB</span></div><button class="btn" data-eject style="min-width:0">⏏ Vysunout</button></div>`:''}
+    ${S.usb&&S.ejected?'<p style="color:#2a8a3e">Flashku je teď bezpečné vytáhnout z USB portu.</p>':''}`;
+}
+/* Správce zařízení */
+function devList(){
+  const L=[];const add=(cat,name,warn,key)=>L.push({cat,name,warn,key});
+  add('Baterie','Baterie s metodou řízení kompatibilní s ACPI');add('Disky',DEV_NAME.ssd.replace(' (LPX-256)',''));
+  if(S.usb&&!S.ejected)add('Disky','USB Flash Disk ('+FLASH[S.usb].label+')');
+  add(DRV.gpu.cat,S.drv.gpu?DRV.gpu.ok:DRV.gpu.basic,false,'gpu');
+  add('Klávesnice','Standardní klávesnice PS/2');add('Myši a jiná polohovací zařízení','Touchpad HID');add('Monitory','Obecný monitor PnP');
+  add('Procesory','Procesor 2,40 GHz ×8');add('Síťové adaptéry','Ethernet LPX GbE');
+  if(S.drv.wifi)add(DRV.wifi.cat,S.bios.wlan?DRV.wifi.ok:DRV.wifi.ok+' (vypnuto v BIOSu)',false,'wifi');
+  if(S.drv.audio)add(DRV.audio.cat,DRV.audio.ok,false,'audio');
+  if(S.drv.chip)add(DRV.chip.cat,DRV.chip.ok,false,'chip');
+  for(const k of ['wifi','audio','chip'])if(!S.drv[k]&&!(k==='wifi'&&!S.bios.wlan))add('Další zařízení',DRV[k].unk,true,k);
+  return L;
+}
+function rDevmgr(w){
+  const L=devList();const cats=[...new Set(L.map(x=>x.cat))].sort((a,b)=>(a==='Další zařízení')-(b==='Další zařízení')||a.localeCompare(b,'cs'));
+  const sel=L.find(x=>x.key&&x.key===w.st.sel);
+  let h=`<div class="tool"><button class="btn" data-dm="props"${sel?'':' disabled'}>Vlastnosti</button><button class="btn" data-dm="upd"${sel?'':' disabled'}>Aktualizovat ovladač</button></div><div class="dev">`;
+  h+=`<div class="cat">💻 ${esc(S.pc||'PC')}</div>`;
+  for(const c of cats){h+=`<div class="cat" style="padding-left:12px">▾ ${esc(c)}${c==='Další zařízení'?' <span class="wico">!</span>':''}</div>`;
+    for(const d of L.filter(x=>x.cat===c))h+=`<div class="d${d.key&&d.key===w.st.sel?' sel':''}" ${d.key?`data-k="${d.key}"`:''}>${d.warn?'<span class="wico">!</span>':'▪'} ${esc(d.name)}</div>`;}
+  h+='</div>';
+  if(w.st.msg)h+=`<div style="margin-top:8px;padding:6px 8px;background:#f3f6fa;border-radius:4px">${w.st.msg}</div>`;
+  return h;
+}
+APPDEF.devmgr.click=(e,w)=>{
+  const d=e.target.closest('[data-k]');if(d){w.st.sel=d.dataset.k;w.st.msg='';renderWins();return;}
+  const b=e.target.closest('[data-dm]');if(!b||b.disabled)return;const k=w.st.sel;
+  if(b.dataset.dm==='props'){
+    w.st.msg=S.drv[k]?`<b>${DRV[k].ok}</b><br>Toto zařízení pracuje správně.`:(k==='gpu'?`<b>${DRV.gpu.basic}</b><br>Toto zařízení pracuje správně.<br><span style="color:#8a5a00">Je to ale jen nouzový ovladač od systému – nepodporuje vysoké rozlišení ani výkon grafiky.</span>`:`<b>${DRV[k].unk}</b><br>Ovladače pro toto zařízení nejsou nainstalovány. <b>(Kód 28)</b>`);renderWins();return;}
+  if(S.drv[k]){w.st.msg='Pro toto zařízení už je nainstalovaný nejnovější ovladač.';renderWins();return;}
+  const m=modal(`<div class="box"><div class="bh">Aktualizovat ovladače – ${k==='gpu'?DRV.gpu.basic:DRV[k].unk}</div><div class="bb">Jak chcete hledat ovladače?
+    <div class="choice" data-h="auto" style="margin-top:8px"><b>Vyhledat ovladače automaticky</b><span>Systém prohledá počítač a internet.</span></div>
+    <div class="choice" data-h="browse"><b>Vyhledat ovladače v počítači</b><span>Ovladač najdeš a nainstaluješ ručně (např. z flashky).</span></div></div>
+    <div class="bf"><button class="btn" data-n>Zrušit</button></div></div>`);
+  m.querySelector('[data-n]').onclick=closeModal;
+  m.querySelector('[data-h=auto]').onclick=()=>{busy('Hledání ovladačů…',()=>{
+      if(internet()){installDrv(k,w,'internet');}
+      else if(k==='gpu')modalMsg('Aktualizovat ovladače','Nejlepší ovladače pro vaše zařízení jsou už nainstalované.<br><br><span style="color:#666;font-size:12.5px">(Pozor, tohle systém tvrdí jen proto, že bez internetu nic lepšího nenašel. Ve skutečnosti máš jen nouzový ovladač.)</span>');
+      else modalMsg('Aktualizovat ovladače','Systém nenašel ovladač pro toto zařízení. Připoj počítač k internetu, nebo ovladač nainstaluj ručně z flashky.',true);});};
+  m.querySelector('[data-h=browse]').onclick=()=>{const roots=[cTree()];if(S.usb&&!S.ejected)roots.push(usbTree());
+    picker('Vyhledat ovladače v umístění',roots,true,(p,sub)=>{if(!p)return;
+      if(pathHits(p,'E:\\Ovladace\\'+DRV[k].folder,sub))busy('Instalace ovladače…',()=>installDrv(k,w,'flash'));
+      else modalMsg('Aktualizovat ovladače','Ve vybrané složce se nenašel žádný ovladač pro toto zařízení.'+(p.startsWith('E:')?'':' (Ovladače jsou na flashce.)'),true);});};
+};
+function busy(text,then){modal(`<div class="box"><div class="bb" style="display:flex;gap:12px;align-items:center"><div class="spin" style="border-color:#ddd;border-top-color:#0f62c9;width:26px;height:26px;border-width:3px"></div> ${text}</div></div>`);
+  const g=S.gen;T.set(()=>{if(!alive(g))return;closeModal();then();},2200,true);}
+function installDrv(k,w,src){
+  S.drv[k]=true;if(w){w.st.sel=null;w.st.msg=`Ovladač <b>${DRV[k].ok}</b> byl úspěšně nainstalován.`;}
+  if(k==='gpu'){show2low();}
+  if(k==='audio')chime();
+  renderTray();refreshWins();evalTasks();
+}
+function show2low(){const os=$('#os');if(!os)return;os.style.opacity='0';setTimeout(()=>{renderOs();os.style.transition='opacity .4s';os.style.opacity='1';otoast('Grafika','Ovladač grafiky nainstalován – rozlišení 1920 × 1080.');},450);}
+/* Aktualizace */
+function updList(){const L=[];for(const k of ['gpu','wifi','audio','chip'])if(!S.drv[k])L.push({k,n:'Ovladač: '+DRV[k].ok});
+  if(!S.updates&&!S.updPending)L.push({k:'cu',n:'Kumulativní aktualizace pro Okna 11 (2026-12)'},{k:'def',n:'Aktualizace bezpečnostních definic ochrany'});return L;}
+function rUpdate(w){
+  if(S.updPending)return `${IC.upd}<h3 style="margin:6px 0">Je potřeba restartovat</h3><p>Aktualizace se dokončí po restartu počítače.</p><button class="btn pri" data-u="restart">Restartovat nyní</button>`;
+  if(w.st.busy)return `<h3 style="margin:0 0 8px">Instalují se aktualizace…</h3>${w.st.items.map(x=>`<div class="card2"><div class="nm"><b>${esc(x.n)}</b><div class="mini"><i style="width:${x.p}%"></i></div></div><span>${x.p>=100?'✓':x.p+' %'}</span></div>`).join('')}`;
+  if(!w.st.checked)return `<h3 style="margin:0 0 6px">Aktualizace systému Okna</h3><p>${S.updates?'Máš nainstalované všechny aktualizace.':'Naposledy zkontrolováno: nikdy'}</p><button class="btn pri" data-u="check">Vyhledat aktualizace</button>`;
+  if(!internet())return `<h3 style="margin:0 0 6px">Aktualizace systému Okna</h3><p style="color:#b3261e">Nepodařilo se připojit ke službě aktualizací. Zkontroluj připojení k internetu.</p><button class="btn" data-u="check">Zkusit znovu</button>`;
+  const L=updList();
+  if(!L.length)return `<h3 style="margin:0 0 6px">Všechno je aktuální</h3><p>✓ Máš nainstalované všechny aktualizace.</p><button class="btn" data-u="check">Vyhledat aktualizace</button>`;
+  return `<h3 style="margin:0 0 6px">Jsou k dispozici aktualizace</h3>${L.map(x=>`<div class="card2"><div class="nm"><b>${esc(x.n)}</b></div></div>`).join('')}<button class="btn pri" data-u="install">Stáhnout a nainstalovat vše</button>`;
+}
+APPDEF.update.click=(e,w)=>{const b=e.target.closest('[data-u]');if(!b)return;const a=b.dataset.u;
+  if(a==='restart'){shutdownOS('restart');return;}
+  if(a==='check'){w.st.checked=false;renderWins();busy('Hledání aktualizací…',()=>{w.st.checked=true;renderWins();});return;}
+  if(a==='install'){const L=updList();w.st.busy=true;w.st.items=L.map(x=>({...x,p:0}));renderWins();const g=S.gen;
+    (async()=>{for(const it of w.st.items){for(let p=0;p<=100;p+=10){if(!alive(g))return;it.p=p;renderWins();await waitS(350);}
+      if(['gpu','wifi','audio','chip'].includes(it.k))installDrv(it.k,null,'update');}
+      w.st.busy=false;if(w.st.items.some(x=>x.k==='cu'))S.updPending=true;renderWins();evalTasks();})();}
+};
+/* Centrum softwaru */
+function rStore(w){
+  if(!internet())return `<h3 style="margin:0 0 6px">Centrum softwaru</h3><p style="color:#b3261e">Bez připojení k internetu nelze programy stahovat.</p>`;
+  return Object.entries(APPS).map(([k,a])=>{const s=S.apps[k];
+    const right=s==='ok'?'<span style="color:#2a8a3e">✓ Nainstalováno</span>':(typeof s==='number'?`<div class="mini"><i style="width:${s}%"></i></div>`:`<button class="btn pri" data-inst="${k}" style="min-width:0">Instalovat</button>`);
+    return `<div class="card2">${IC.app(a.c)}<div class="nm"><b>${esc(a.n)}</b><span>${esc(a.d)} · ${a.size}</span></div>${right}</div>`;}).join('');
+}
+APPDEF.store.click=(e,w)=>{const b=e.target.closest('[data-inst]');if(!b)return;const k=b.dataset.inst;if(APPS[k].wizard){pdfWizard(k);return;}silentInstall(k);};
+function silentInstall(k,after){const g=S.gen;S.apps[k]=0;refreshWins();
+  (async()=>{for(let p=0;p<=100;p+=5){if(!alive(g))return;S.apps[k]=p;refreshWins();await waitS(220);}
+    S.apps[k]='ok';if(APPS[k].junk){S.junk=true;note('junk','Nainstalován zbytečný program PC Turbo Booster');startBoostSpam();}
+    if(after)after();renderOs();otoast(APPS[k].n,'Program je nainstalovaný.');evalTasks();})();}
+function pdfWizard(k){
+  const opts=[true,true,true];let step=0;
+  const m=modal('<div class="box" id="pw"></div>');
+  const draw=()=>{const b=m.querySelector('#pw');
+    if(step===0)b.innerHTML=`<div class="bh">Instalace – PDF Čtečka Plus</div><div class="bb">Vítejte v průvodci instalací PDF Čtečky Plus 24.1. Pokračujte klepnutím na Další.</div><div class="bf"><button class="btn" data-x>Zrušit</button><button class="btn pri" data-nx>Další</button></div>`;
+    if(step===1)b.innerHTML=`<div class="bh">Licenční smlouva</div><div class="bb"><div class="lic" style="height:90px">Používáním souhlasíte s podmínkami… Program je zdarma pro osobní i školní použití. Instalátor může nabízet doplňkové programy partnerů.</div><label style="display:flex;gap:6px;margin-top:6px"><input type="checkbox" id="wl"> Souhlasím</label></div><div class="bf"><button class="btn" data-bk>Zpět</button><button class="btn pri" data-nx id="wn" disabled>Další</button></div>`;
+    if(step===2)b.innerHTML=`<div class="bh">Doporučená nastavení</div><div class="bb">Pro nejlepší zážitek doporučujeme:<br>
+      ${['Nainstalovat <b>SuperLištu</b> do prohlížeče (doporučeno)','Nastavit <b>Hledej.to</b> jako domovskou stránku a vyhledávač','Spouštět PDF Čtečku Plus při startu počítače'].map((t,i)=>`<label style="display:flex;gap:6px;margin-top:6px"><input type="checkbox" data-o="${i}"${opts[i]?' checked':''}> <span>${t}</span></label>`).join('')}</div>
+      <div class="bf"><button class="btn" data-bk>Zpět</button><button class="btn pri" data-nx>Instalovat</button></div>`;
+    b.querySelectorAll('[data-o]').forEach(c=>c.onchange=()=>opts[+c.dataset.o]=c.checked);
+    const wl=b.querySelector('#wl');if(wl)wl.onchange=()=>{b.querySelector('#wn').disabled=!wl.checked;};
+    b.onclick=e=>{if(e.target.closest('[data-x]')){closeModal();return;}if(e.target.closest('[data-bk]')){step--;draw();return;}
+      if(e.target.closest('[data-nx]')){if(step<2){step++;draw();}else{closeModal();silentInstall(k,()=>{if(opts[0]||opts[1]){S.bloat=true;note('bloat','Při instalaci PDF čtečky přibalena SuperLišta a změněna domovská stránka');otoast('SuperLišta','Vaše nová domovská stránka je Hledej.to! 🎉');}});}}};
+  };draw();
+}
+function startBoostSpam(){if(S.screen!=='desk')return;T.every(()=>{if(S.apps.boost==='ok'&&S.screen==='desk')otoast('PC Turbo Booster','⚠ Nalezeno 2 381 problémů! Kupte plnou verzi.');},20000);}
+/* Nastavení */
+function rSettings(w){
+  const tab=w.st.tab||'sys';const nav=[['sys','Systém'],['disp','Zobrazení'],['snd','Zvuk'],['net','Síť'],['apps','Aplikace']];
+  let c='';
+  if(tab==='sys')c=`<b>Informace o zařízení</b><p>Název zařízení: <b>${esc(S.pc||'–')}</b><br>Uživatel: ${esc(S.user)}<br>Systém: Okna 11 ${['Home','Pro','Education'][S.setup?S.setup.edition:2]}<br>Paměť RAM: 8 GB</p><p style="color:#8a5a00">Okna nejsou aktivovaná. (Ve škole se aktivují přes školní licenci – tady to nevadí.)</p>`;
+  if(tab==='disp')c=`<b>Rozlišení obrazovky</b><br><select class="inp" style="margin-top:6px">${(S.drv.gpu?['1920 × 1080 (doporučeno)','1600 × 900','1280 × 720']:['800 × 600','1024 × 768']).map(x=>`<option>${x}</option>`).join('')}</select>${S.drv.gpu?'':'<p style="color:#b3261e">Nabízí se jen nízká rozlišení – grafika běží na nouzovém ovladači.</p>'}`;
+  if(tab==='snd')c=`<b>Výstup</b><p>${S.drv.audio?'Reproduktory (Zvuk LPX HD Audio)':'<span style="color:#b3261e">Nenašla se žádná výstupní zařízení.</span>'}</p><button class="btn" data-s="test">▶ Test zvuku</button>`;
+  if(tab==='net')c=`<b>Stav sítě</b><p>${internet()?'✓ Připojeno k internetu ('+(S.lan?'Ethernet':'Wi‑Fi '+S.wifi)+')':'✕ Nepřipojeno k internetu'}</p>`;
+  if(tab==='apps'){const L=Object.entries(APPS).filter(([k])=>S.apps[k]==='ok');
+    c=`<b>Nainstalované aplikace</b>${S.bloat?`<div class="card2">${IC.app('#9c27b0')}<div class="nm"><b>SuperLišta 3.0</b><span>Hledej.to s.r.o.</span></div><button class="btn" data-un="bloat" style="min-width:0">Odinstalovat</button></div>`:''}
+      ${L.map(([k,a])=>`<div class="card2">${IC.app(a.c)}<div class="nm"><b>${esc(a.n)}</b></div><button class="btn" data-un="${k}" style="min-width:0">Odinstalovat</button></div>`).join('')||'<p style="color:#666">Zatím žádné doinstalované aplikace.</p>'}`;}
+  return `<div style="display:flex;gap:12px"><div class="navl">${nav.map(n=>`<div class="${n[0]===tab?'sel':''}" data-tab="${n[0]}">${n[1]}</div>`).join('')}</div><div style="flex:1">${c}</div></div>`;
+}
+APPDEF.settings.click=(e,w)=>{const t=e.target.closest('[data-tab]');if(t){w.st.tab=t.dataset.tab;renderWins();return;}
+  if(e.target.closest('[data-s=test]')){if(S.drv.audio)chime();else otoast('Zvuk','Nelze přehrát zvuk – chybí výstupní zařízení.');return;}
+  const u=e.target.closest('[data-un]');if(u){const k=u.dataset.un;if(k==='bloat'){S.bloat=false;}else{delete S.apps[k];if(k==='boost')S.junk=false;}renderOs();otoast('Aplikace','Odinstalováno.');evalTasks();}};
+function rBrowser(){return internet()?`<div style="text-align:center;padding-top:30px"><div style="font-size:30px;font-weight:700;color:${S.bloat?'#9c27b0':'#2a7ad8'}">${S.bloat?'Hledej.to 😈':'Vyhledávání'}</div><input class="inp" style="width:70%;margin-top:14px" placeholder="Hledat na webu"><p style="color:#666;margin-top:14px">${S.bloat?'Domovskou stránku ti změnila SuperLišta.':'Internet funguje.'}</p></div>`
+  :'<div style="text-align:center;padding-top:40px"><div style="font-size:40px">🔌</div><h3>Nejste připojeni k internetu</h3><p style="color:#666">Zkontroluj síťový kabel nebo Wi‑Fi.</p></div>';}
+
+/* ================= ÚKOLY, NÁPOVĚDY, VYHODNOCENÍ ================= */
+const CHAIN=['t1','t2','t3','t4','t5','t6'];
+function done(id){const ci=CHAIN.indexOf(id);const ids=ci>=0?CHAIN.slice(0,ci+1):[id];let ch=false;for(const x of ids)if(!S.done[x]){S.done[x]=true;ch=true;}if(ch){$('#alert').classList.remove('show');renderTasks();}}
+function setDone(id,v){if(!!S.done[id]!==!!v){S.done[id]=!!v;}}
+function evalTasks(){
+  if(S.osStage<2)return;
+  const allDrv=Object.values(S.drv).every(Boolean);
+  setDone('t7',allDrv);setDone('t8',internet());setDone('t9',S.updates);
+  const req=Object.keys(APPS).filter(k=>APPS[k].req).every(k=>S.apps[k]==='ok');
+  setDone('t10',req&&!S.bloat&&!S.apps.boost);
+  setDone('t11',!S.usb);
+  renderTasks();
+  if(TASKS.every(t=>S.done[t.id])&&!S.finished&&S.screen==='desk'){S.finished=true;S.tEnd=Date.now();setTimeout(showEnd,1200);}
+}
+function alertSide(t){const a=$('#alert');a.textContent=t;a.classList.add('show');}
+function renderTasks(){
+  const cur=TASKS.find(t=>!S.done[t.id]);
+  $('#tasks').innerHTML=TASKS.map((t,i)=>{const d=S.done[t.id];const cls=[d?'done':'',cur&&cur.id===t.id?'cur':''].join(' ');
+    return `<li class="${cls}"><span class="ic">${d?'✓':i+1}</span><div><div class="tt">${esc(t.t)}</div>
+      ${!d?(S.hintOpen[t.id]?`<div class="hint">${esc(t.h)}</div>`:`<button class="hintbtn" data-h="${t.id}">💡 Nápověda</button>`):''}</div></li>`;}).join('');
+  $('#hintCnt').textContent=S.hints;
+}
+$('#tasks').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;S.hintOpen[b.dataset.h]=true;S.hints++;renderTasks();});
+setInterval(()=>{if(!S)return;const t=Math.floor(((S.tEnd||Date.now())-S.t0)/1000);$('#timer').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');},500);
+function showEnd(){
+  const t=Math.floor((S.tEnd-S.t0)/1000);
+  const notes=Object.entries(S.notes).filter(([k])=>!((k==='bloat'&&!S.bloat)||(k==='junk'&&!S.apps.boost))).map(([k,v])=>v.txt+(v.n>1?` (${v.n}×)`:'')+(k==='loop'?' – flashku vytáhni nebo vrať disk na první místo v BIOSu.':''));
+  const fixedLater=Object.keys(S.notes).filter(k=>(k==='bloat'&&!S.bloat)||(k==='junk'&&!S.apps.boost));
+  const fault=S.fault==='none'?'':`<p><b>Porucha:</b> ${S.fault==='disk'?'instalace neviděla disk (chyběl ovladač řadiče Intel RST VMD)':'vadná instalační flashka (chyba 0x8007025D)'} – ${S.faultFixed?'vyřešeno: '+S.faultFixed+' ✓':'vyřešeno ✓'}</p>`;
+  $('#endCard').innerHTML=`<h2>🎉 Počítač je připravený!</h2><p>Systém Okna 11 je nainstalovaný, ovladače a programy jsou na místě a flashka je venku.</p>
+    <div class="stats"><div><b>${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}</b><span>čas</span></div><div><b>${S.hints}</b><span>nápověd</span></div><div><b>${notes.length}</b><span>${notes.length===1?'zaváhání':'zaváhání'}</span></div></div>
+    ${fault}
+    ${notes.length?`<p><b>Na co si příště dát pozor:</b></p><ul class="sumlist">${notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:'<p>Bez jediného zaváhání. Klobouk dolů! 🎩</p>'}
+    ${fixedLater.length?`<p style="font-size:13px;color:var(--soft)">Zbytečné programy jsi stihl/a odinstalovat – dobře.</p>`:''}
+    ${S.privacyOn===6?'<p style="font-size:13px;color:var(--soft)">Tip: při prvním spuštění jsi nechal/a zapnuté všechno sledování (poloha, reklamní ID…). Na školním počítači to není potřeba.</p>':''}
+    <button class="bigbtn" id="again">Nová instalace</button>`;
+  $('#endDlg').hidden=false;$('#again').onclick=()=>{$('#endDlg').hidden=true;openStart();};
+}
+
+/* ================= START SIMULACE ================= */
+function openStart(){$('#startDlg').hidden=false;}
+function startSim(){
+  const mode=document.querySelector('input[name=mode]:checked').value,fast=$('#fastChk').checked;
+  if(S){T.clear();}
+  S=newState(mode,fast);
+  $('#startDlg').hidden=true;$('#alert').classList.remove('show');
+  $('#laptop').classList.remove('open');$('#scene').classList.remove('lidopen');$('#powerBtn').disabled=true;$('#zoomBtn').hidden=true;
+  show('off','');setZoom(false);renderPhys();renderTasks();
+  $('#modeLbl').textContent=mode==='fault'?'Režim: s poruchou':'Režim: bez poruch';
+}
+$('#startBtn').onclick=()=>{ac();startSim();};
+$('#restartSim').onclick=()=>{if(confirm('Začít celou instalaci znovu?'))openStart();};
+S=newState('normal',false);renderPhys();renderTasks();layout();
+window.__sim={get S(){return S;},startSim,powerOn,reboot,insertFlash,removeFlash,plugLan,openLid,setZoom};
+})();
+</script>
+</body>
+</html>
